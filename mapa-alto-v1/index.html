@@ -436,6 +436,11 @@ function drawCands(D){
   });
   $('cands').innerHTML=html.join('');
 }
+async function geocode(q){
+  try{const v=map.getBounds().pad(.5);const u='https://nominatim.openstreetmap.org/search?'+new URLSearchParams({format:'jsonv2',q,countrycodes:'br',limit:'8','accept-language':'pt-BR',viewbox:[v.getWest(),v.getNorth(),v.getEast(),v.getSouth()].join(','),bounded:'0',addressdetails:'0'});
+    const r=await fetch(u);if(!r.ok)throw 0;const j=await r.json();if(j.length)return {results:j.map(x=>({label:x.display_name.replace(/, Região [^,]+/g,'').replace(/, Brasil$/,''),lat:+x.lat,lng:+x.lon}))}}catch(e){}
+  return api({op:'geo',q});
+}
 function addCand(lat,lng,name){cands.push({lat,lng,name:name||`Candidata ${cands.length+1}`});saveC();draw(false)}
 
 /* ---------- busca ---------- */
@@ -448,7 +453,7 @@ function search(){
         ...B.labels.map(l=>({t:l[0],sub:'bairro / cidade',c:'transparent',lat:l[1],lng:l[2]}))].filter(h=>norm(h.t).includes(q)).slice(0,10);
   hi=0;$('res').innerHTML=hits.length?hits.map((h,i)=>`<button role="option" data-i="${i}" class="${i?'':'on'}"><span class="dot" style="--c:${h.c}"></span>${esc(h.t)}<small>${h.sub}</small></button>`).join(''):'<button disabled>Nada encontrado no mapa</button>';
   $('res').style.display='block';
-  if(API()&&q.length>=4){clearTimeout(search.t);const qq=$('q').value.trim();search.t=setTimeout(async()=>{try{const j=await api({op:'geo',q:qq});if($('q').value.trim()!==qq)return;
+  if(API()&&q.length>=4){clearTimeout(search.t);const qq=$('q').value.trim();search.t=setTimeout(async()=>{try{const j=await geocode(qq);if($('q').value.trim()!==qq)return;
     const ctr=map.getCenter(),clean=t=>t.replace(/, (Southeast|South|Northeast|North|Central-West) Region/,'').replace(/, Brazil$/,'').replace(/, \d{5}-\d{3}/,'');const ad=j.results.map(x=>({t:clean(x.label),sub:'endereço',c:'#FA6600',lat:x.lat,lng:x.lng,addr:true,d:kmBetween(ctr,x)})).sort((a,b)=>a.d-b.d);hits=hits.filter(h=>!h.addr).concat(ad).slice(0,14);
     $('res').innerHTML=hits.map((h,i)=>`<button role="option" data-i="${i}" class="${i===hi?'on':''}"><span class="dot" style="--c:${h.c}"></span>${esc(h.t)}<small>${h.sub}</small></button>`).join('');$('res').style.display='block'}catch(e){}},450)}
 }
