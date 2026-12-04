@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Let's Poke · alcance e conflitos</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE: ferramenta de estudo do alto — limpa, estilo Notion, laranja como acento
+   IDEA: prancha de estudo de mercado: mapa grande, régua de distância e quadro de conflitos ao lado
+   PICTURE: o mapa com as manchas de alcance e as zonas onde duas lojas disputam o mesmo cliente
+   COLOUR/TYPE: papel claro, tinta escura, laranja #FA6600, vermelho só para conflito; títulos Glora (DM Serif Display de reserva), texto Inter
+   LAYOUT: painel 360px + mapa cheio; abaixo de 760px empilha mapa em cima, painel embaixo */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16171a);--panel:light-dark(#fbfaf8,#1c1d21);--ink:light-dark(#1f1f1f,#ececec);--mute:light-dark(#6b6b6b,#a3a3a3);--line:light-dark(#e7e4df,#2f3036);--acc:#FA6600;--chip:light-dark(#f1efeb,#2a2b30);--red:#d4192c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Glora,"DM Serif Display",Georgia,serif;font-weight:400;margin:0;line-height:1.05;text-wrap:balance}
+button{font-family:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:360px minmax(0,1fr);height:100vh}
+.side{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:20px 20px 28px;display:flex;flex-direction:column;gap:18px}
+.side h1{font-size:30px}.side h1 b{color:var(--acc);font-weight:400}
+.sub{color:var(--mute);font-size:13px;margin:6px 0 0}
+.grp h2{font:600 13px Inter,sans-serif;margin-bottom:8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.grp h2 span{font-weight:400;color:var(--mute)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--chip);border-radius:9px;padding:3px}
+.seg button{border:0;background:none;font:500 14px Inter,sans-serif;color:var(--mute);padding:9px 6px;border-radius:7px;cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px #0002}
+select,input[type=search]{width:100%;font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.addr{font-size:13px;color:var(--mute);margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 14px Inter,sans-serif;border-radius:999px;padding:7px 12px;cursor:pointer;min-height:38px;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.chip[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.chip svg{width:18px;height:18px;flex:none;color:var(--c)}
+.chip.mode[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.chip.mode[aria-pressed=true] svg{color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.note{font-size:12.5px;color:var(--mute);margin:7px 0 0}
+.tog{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer;min-height:34px}
+.tog input{width:18px;height:18px;accent-color:var(--acc);flex:none}
+.tog i{width:11px;height:11px;transform:rotate(45deg);background:var(--c);flex:none;border-radius:2px}
+[hidden]{display:none!important}
+</style>
+<div class="app">
+<aside class="side">
+  <style>.hd{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:10px;align-items:start}
+  .night-btn{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:grid;place-items:center}
+  .night-btn svg{width:20px;height:20px}</style>
+  <div class="hd"><div>
+    <h1>Let's Poke <b>·</b> alcance e conflitos</h1>
+    <p class="sub">Onde as áreas de entrega das lojas se sobrepõem e onde estão os concorrentes, medido pelas ruas.</p>
+  </div><button class="night-btn" id="night" aria-label="Modo noturno" aria-pressed="false"></button></div>
+
+  <style>
+  .search{position:relative}
+  .res{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0002;z-index:1001;max-height:320px;overflow:auto;display:none}
+  .res button{display:flex;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:9px 12px;gap:10px;align-items:center;cursor:pointer;font-size:14px;min-height:40px}
+  .res button:hover,.res button.on{background:var(--chip)}
+  .res small{color:var(--mute);margin-left:auto;white-space:nowrap}
+  .res .dot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+  </style>
+  <div class="grp search">
+    <input type="search" id="q" placeholder="Buscar loja, concorrente, bairro ou endereço" aria-label="Buscar" autocomplete="off">
+    <div class="res" id="res" role="listbox"></div>
+  </div>
+
+  <div class="grp">
+    <div class="seg" role="group" aria-label="Ver">
+      <button id="v-c" aria-pressed="true">Conflitos entre lojas</button>
+      <button id="v-s" aria-pressed="false">Uma loja</button>
+    </div>
+  </div>
+  <div class="grp" id="g-store">
+    <h2>Loja</h2>
+    <select id="store" aria-label="Loja"></select>
+    <div class="addr" id="addr"></div>
+  </div>
+
+  <style>
+  .slider{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center}
+  .play{width:44px;height:44px;border-radius:50%;border:0;background:var(--acc);color:#fff;cursor:pointer;display:grid;place-items:center}
+  .play svg{width:18px;height:18px}
+  .big{font:400 40px/1 Glora,"DM Serif Display",Georgia,serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .big small{font:500 15px Inter,sans-serif;color:var(--mute);margin-left:4px}
+  input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+  .ticks{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mute);padding:0 2px}
+  </style>
+  <div class="grp">
+    <h2>Medir por</h2>
+    <div class="seg" role="group" aria-label="Medir por">
+      <button id="m-d" aria-pressed="true">Distância (km)</button>
+      <button id="m-t" aria-pressed="false">Tempo (min)</button>
+    </div>
+  </div>
+  <div class="grp" id="g-km">
+    <h2>Raio <span id="kmnote"></span></h2>
+    <div class="slider">
+      <button class="play" id="play" aria-label="Animar de 1 a 15 km"></button>
+      <div>
+        <div class="big" id="kmv">3<small>km</small></div>
+        <input type="range" id="km" min="1" max="15" step="1" value="3" aria-label="Raio em km">
+        <div class="ticks"><span>1</span><span>5</span><span>10</span><span>15 km</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="grp" id="g-t">
+    <h2>Tempo</h2>
+    <div class="chips" id="rings"></div>
+  </div>
+
+  <div class="grp">
+    <h2>Modo <span id="modenote"></span></h2>
+    <div class="chips" id="modes"></div>
+    <p class="note" id="ptnote"></p>
+  </div>
+
+  <div class="grp">
+    <h2>Camadas</h2>
+    <label class="tog"><input type="checkbox" id="c-mana" checked><i style="--c:var(--ink)"></i>Mana Poke</label>
+    <label class="tog"><input type="checkbox" id="c-out" checked><i style="--c:#9a9a9a"></i>Outras redes de poke</label>
+    <label class="tog"><input type="checkbox" id="c-reach">Alcance dos concorrentes (carro, até 8 km)</label>
+    <label class="tog" id="t-circ"><input type="checkbox" id="circ" checked>Raio em linha reta junto</label>
+  </div>
+
+  <style>
+  .pt{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:9px 12px;font:500 14px Inter,sans-serif;cursor:pointer;min-height:42px;display:inline-flex;align-items:center;gap:8px}
+  .btn[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+  .btn svg{width:16px;height:16px}
+  </style>
+  <style>
+  .cands{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .cand{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);font-size:13px}
+  .cand header{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+  .cand header i{width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--acc);flex:none}
+  .cand header span{flex:1;cursor:pointer}
+  .cand header button{border:0;background:none;color:var(--mute);font-size:20px;line-height:1;cursor:pointer;width:32px;height:32px;border-radius:6px}
+  .cand header button:hover{background:var(--chip)}
+  .cand p{margin:4px 0 0;color:var(--mute)}
+  .cand ul{margin:6px 0 0;padding:0;list-style:none}
+  .cand li{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid var(--line)}
+  .cand li b{font-weight:500}.cand li em{font-style:normal;color:var(--red);white-space:nowrap;font-variant-numeric:tabular-nums}
+  </style>
+  <div class="grp">
+    <h2>Lojas candidatas <span id="livenote"></span></h2>
+    <div class="pt">
+      <button class="btn" id="pick" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Marcar no mapa</button>
+      <button class="btn" id="clear">Limpar</button>
+    </div>
+    <p class="note" id="candhelp"></p>
+    <div class="cands" id="cands"></div>
+  </div>
+
+  <style>
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+  th:first-child,td:first-child{text-align:left}
+  th{font-weight:600;color:var(--mute)}
+  td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+  tr[data-a]{cursor:pointer}tr[data-a]:hover td{background:var(--chip)}
+  .bar{display:block;height:4px;border-radius:2px;background:var(--red);margin-top:4px;opacity:.75;margin-left:auto}
+  td.dot::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:7px}
+  .key{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin:6px 0 4px}
+  .key span{display:inline-flex;align-items:center;gap:6px}.key i{width:14px;height:10px;border-radius:2px;background:var(--c);opacity:var(--o,1)}
+  .foot{font-size:11.5px;color:var(--mute);margin-top:auto;line-height:1.45}
+  </style>
+  <div class="grp">
+    <h2 id="outh">Sobreposições</h2>
+    <div class="key" id="key"></div>
+    <p class="note" id="outnote"></p>
+    <table id="out1"></table>
+  </div>
+  <div class="grp">
+    <h2 id="out2h">Dentro do alcance</h2>
+    <table id="out2"></table>
+  </div>
+  <p class="foot" id="foot">Carregando…</p>
+</aside>
+
+<style>
+.mapw{position:relative}
+#map{position:absolute;inset:0;background:#f6f5f2}
+.load{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;color:var(--mute);z-index:999;background:var(--bg)}
+.pin{width:22px;height:22px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 2px 6px #0005}
+.pin.sel{width:30px;height:30px;background:#1f1f1f;border:5px solid var(--acc)}.night .pin.sel{background:#fff}
+.cp{width:11px;height:11px;transform:rotate(45deg);background:#1f1f1f;border:2px solid #fff;box-shadow:0 1px 3px #0006;border-radius:2px}
+.cp.o{background:#9a9a9a}
+.fp{width:16px;height:16px;border-radius:50%;background:#fff;border:4px solid var(--acc);box-shadow:0 1px 4px #0006}
+.plbl{font:500 11.5px Inter,sans-serif;color:#7a756e;white-space:nowrap;text-shadow:0 0 3px #f6f5f2,0 0 3px #f6f5f2,0 0 3px #f6f5f2;pointer-events:none;transform:translate(-50%,-50%);width:max-content}
+.plbl.r0{font:600 14px Inter,sans-serif;color:#57524c}.plbl.r1{font-weight:600;font-size:12.5px}
+.leaflet-tooltip.lbl{font:600 12px Inter,sans-serif;padding:3px 7px;border-radius:6px}
+.leaflet-container{font-family:Inter,sans-serif}
+.leaflet-popup-content{font-size:13px;line-height:1.45;margin:12px 14px}
+.leaflet-popup-content b{font-weight:600}
+.pick-on #map{cursor:crosshair}
+.night #map{background:#1b1c1f}
+.night .leaflet-gl-layer,.night .leaflet-image-layer{filter:invert(1) hue-rotate(180deg) brightness(.82) contrast(.92) saturate(.7)}
+.night .plbl{color:#a9a49c;text-shadow:0 0 3px #1b1c1f,0 0 3px #1b1c1f,0 0 3px #1b1c1f}.night .plbl.r0{color:#d6d1c9}
+.night .leaflet-tooltip.lbl{background:#26272c;color:#eee;border-color:#3a3b41}
+.night .leaflet-tooltip-top:before{border-top-color:#26272c}.night .leaflet-tooltip-right:before{border-right-color:#26272c}
+.night .leaflet-popup-content-wrapper,.night .leaflet-popup-tip{background:#26272c;color:#eee}
+.night .leaflet-bar a{background:#26272c;color:#eee;border-color:#3a3b41}
+.night .leaflet-control-attribution{background:#1b1c1fcc;color:#999}.night .leaflet-control-attribution a{color:#bbb}
+.night .cp{border-color:#1b1c1f}.night .cp:not(.o){background:#f2f2f2}
+@media(max-width:760px){.app{grid-template-columns:1fr;grid-template-rows:64vh auto;height:auto}.mapw{order:-1;min-height:64vh}.side{border-right:0;border-top:1px solid var(--line)}}
+</style>
+<div class="mapw" id="mapw"><div id="map"></div><div class="load" id="load">Carregando o mapa…</div></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const IC={
+ walking:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="M10 21l2-6 3 3v3M9 12l2-4 4 1 2 4M11 8l-2 6"/></svg>',
+ cycling:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5L9 9h6l3.5 7.5M9 9l3 7.5 3-7.5M14 6h2.5"/></svg>',
+ driving:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16V12l2-5h12l2 5v4z"/><path d="M4 12h16"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/></svg>',
+ public_transport:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="15" rx="2.5"/><path d="M5 11h14M8 21l1.5-3M16 21l-1.5-3"/><circle cx="8.5" cy="14.5" r=".8"/><circle cx="15.5" cy="14.5" r=".8"/></svg>',
+ circle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5" stroke-dasharray="3 3"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 12h8.5"/></svg>',
+ moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
+ sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+ play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>',
+ pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>'};
+const MODES=[
+ {k:'walking',n:'A pé',c:'#FA6600'},{k:'cycling',n:'Bike',c:'#7a3fd1'},{k:'driving',n:'Carro / moto',c:'#1240e0'},
+ {k:'public_transport',n:'Transp. público',c:'#0f8b8d'},{k:'circle',n:'Linha reta',c:'#7a7a7a'}];
+const CFG={api:'',live:/(^|\.)estudioalto\.com\.br$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)};
+const MN=Object.fromEntries(MODES.map(m=>[m.k,m]));
+const TR=[10,15,20,30];
+const st={view:'c',store:0,kind:'d',km:3,tc:15,tm:new Set([15]),cm:'driving',sm:new Set(['walking','driving']),circ:true,mana:true,out:true,reach:false,dark:document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches)};
+try{const s=JSON.parse(localStorage.getItem('lp-alcance3')||'null');if(s)Object.assign(st,s,{tm:new Set(s.tm||[15]),sm:new Set(s.sm||['walking','driving'])})}catch(e){}
+const save=()=>{try{localStorage.setItem('lp-alcance3',JSON.stringify({...st,tm:[...st.tm],sm:[...st.sm]}))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(n,d=1)=>n.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+let B=null,T=null;const DK={};
+let map,bgO,bgC,lblL,isoL,cfL,circL,compL,pinL,fpL,picking=false,timer=null,liveBase=false;
+let cands=[];try{cands=JSON.parse(localStorage.getItem('lp-cands')||'[]')}catch(e){}
+const saveC=()=>{try{localStorage.setItem('lp-cands',JSON.stringify(cands.map(c=>({name:c.name,lat:c.lat,lng:c.lng}))))}catch(e){}};
+
+async function getJSON(u,prog){const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);
+  if(!prog)return r.json();const rd=r.body.getReader();let got=0,parts=[];
+  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;prog(got)}
+  return JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()))}
+const dk=k=>DK[k]||(DK[k]=getJSON(`data/d${k}.json`).catch(e=>{delete DK[k];throw e}));
+async function ensureT(){if(!T)T=await getJSON('data/t.json');return T}
+
+const toLL=mp=>mp.map(p=>p.map(r=>r.map(([x,y])=>[y,x])));
+function ringArea(r){let a=0;for(let i=0,n=r.length;i<n;i++){const[x1,y1]=r[i],[x2,y2]=r[(i+1)%n];a+=(x1*y2-x2*y1)}return Math.abs(a)/2}
+function km2(mp,lat){const kx=111.32*Math.cos(lat*Math.PI/180);let a=0;for(const p of mp){a+=ringArea(p[0]);for(const h of p.slice(1))a-=ringArea(h)}return a*kx*110.57}
+function inRing(x,y,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[xi,yi]=r[i],[xj,yj]=r[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c}return c}
+function inMP(mp,lng,lat){for(const p of mp){if(inRing(lng,lat,p[0])&&!p.slice(1).some(h=>inRing(lng,lat,h)))return true}return false}
+function kmBetween(a,b){const k=111.32*Math.cos(a.lat*Math.PI/180);return Math.hypot((a.lat-b.lat)*110.57,(a.lng-b.lng)*k)}
+const INK=()=>st.dark?'#e8e8e8':'#1f1f1f';
+function applyNight(){document.documentElement.dataset.theme=st.dark?'dark':'light';$('mapw').classList.toggle('night',st.dark);$('night').innerHTML=st.dark?IC.sun:IC.moon;$('night').setAttribute('aria-pressed',st.dark);$('night').setAttribute('aria-label',st.dark?'Modo diurno':'Modo noturno')}
+const compOn=c=>(c.brand==='Mana Poke'?st.mana:st.out);
+
+/* ---------- painel ---------- */
+function ui(){
+  const C=st.view==='c',dist=st.kind==='d';
+  $('v-c').setAttribute('aria-pressed',C);$('v-s').setAttribute('aria-pressed',!C);
+  $('m-d').setAttribute('aria-pressed',dist);$('m-t').setAttribute('aria-pressed',!dist);
+  $('g-store').hidden=C;$('g-km').hidden=!dist;$('g-t').hidden=dist;
+  $('store').value=st.store;$('addr').textContent=B.stores[st.store].address||'';
+  $('km').value=st.km;$('kmv').innerHTML=`${st.km}<small>km</small>`;
+  $('kmnote').textContent=st.km>8?'concorrentes em linha reta acima de 8 km':'';
+  $('rings').innerHTML=TR.map(v=>`<button class="chip" data-r="${v}" aria-pressed="${C?st.tc===v:st.tm.has(v)}">${v} min</button>`).join('');
+  if(C){if(dist&&st.cm==='public_transport')st.cm='driving';if(!dist&&st.cm==='circle')st.cm='driving'}
+  const list=MODES.filter(m=>dist?m.k!=='public_transport':m.k!=='circle').filter(m=>C||m.k!=='circle');
+  $('modes').innerHTML=list.map(m=>`<button class="chip mode" style="--c:${m.c}" data-m="${m.k}" aria-pressed="${C?st.cm===m.k:st.sm.has(m.k)}">${IC[m.k]}${m.n}</button>`).join('');
+  $('modenote').textContent=C?'um por vez':'vários juntos';
+  $('ptnote').textContent=dist?'Transporte público só aparece em “Tempo (min)”: não existe raio em km para ele.':'';
+  $('t-circ').hidden=C||!dist;$('circ').checked=st.circ;
+  $('c-mana').checked=st.mana;$('c-out').checked=st.out;$('c-reach').checked=st.reach;
+  $('play').innerHTML=timer?IC.pause:IC.play;$('play').setAttribute('aria-label',timer?'Pausar':'Animar de 1 a 15 km');
+}
+
+/* ---------- fundo ---------- */
+function bgInit(){
+  for(const o of B.bg.over)L.imageOverlay(o.src,o.b,{interactive:false}).addTo(bgO);
+  B.bg.chunks.forEach(c=>{c.bounds=L.latLngBounds(c.b);c.layer=null});
+  map.on('moveend',bgUpdate);bgUpdate();
+}
+function bgUpdate(){
+  const z=map.getZoom(),v=map.getBounds().pad(.3);
+  for(const c of B.bg.chunks){const want=z>=12.75&&v.intersects(c.bounds);
+    if(want&&!c.layer)c.layer=L.imageOverlay(c.src,c.b,{interactive:false}).addTo(bgC);
+    else if(!want&&c.layer&&z<12){bgC.removeLayer(c.layer);c.layer=null}}
+  lblL.clearLayers();
+  const maxR=z<10.5?0:z<12?1:z<13.75?2:3,vv=map.getBounds();let n=0;
+  for(const[nm,la,lo,r]of B.labels){if(r>maxR||!vv.contains([la,lo]))continue;if(++n>160)break;
+    L.marker([la,lo],{interactive:false,keyboard:false,icon:L.divIcon({className:'',html:`<div class="plbl r${r}">${esc(nm)}</div>`,iconSize:[0,0]})}).addTo(lblL)}
+}
+
+/* ---------- desenho ---------- */
+const pinIcon=sel=>L.divIcon({className:'',html:`<div class="pin${sel?' sel':''}"></div>`,iconSize:sel?[30,30]:[22,22],iconAnchor:sel?[15,15]:[11,11]});
+function drawPins(sel){
+  pinL.clearLayers();
+  B.stores.forEach((s,i)=>L.marker([s.lat,s.lng],{icon:pinIcon(sel===i),zIndexOffset:sel===i?2000:1000,title:"Let's Poke "+s.name})
+    .bindTooltip(esc(s.name),{permanent:st.view==='c'||sel===i,direction:'right',offset:[12,0],className:'lbl'})
+    .on('click',()=>{if(picking)return;st.view='s';st.store=i;save();ui();draw(true)}).addTo(pinL));
+}
+async function drawComp(){
+  const reachK=st.kind==='d'&&st.km<=8&&st.reach?await dk(st.km):null;
+  compL.clearLayers();
+  B.comp.forEach((c,j)=>{if(!compOn(c))return;
+    if(st.reach&&st.kind==='d'){
+      if(reachK&&reachK.c[j]&&reachK.c[j].length)L.polygon(toLL(reachK.c[j]),{color:c.brand==='Mana Poke'?INK():'#8a8a8a',weight:1,dashArray:'4 4',fill:false,interactive:false}).addTo(compL);
+      else if(st.km>8)L.circle([c.lat,c.lng],{radius:st.km*1000,color:'#8a8a8a',weight:1,dashArray:'4 4',fill:false,interactive:false}).addTo(compL);
+    }
+    L.marker([c.lat,c.lng],{icon:L.divIcon({className:'',html:`<div class="cp${c.brand==='Mana Poke'?'':' o'}"></div>`,iconSize:[11,11]}),title:c.name,zIndexOffset:500})
+      .bindTooltip(esc(c.name),{direction:'top',offset:[0,-6],className:'lbl'}).addTo(compL)});
+}
+function poly(mp,o){return mp&&mp.length?L.polygon(toLL(mp),o):null}
+
+async function draw(refit){
+  const seq=draw.seq=(draw.seq||0)+1;
+  const C=st.view==='c',dist=st.kind==='d';
+  let D;try{D=dist?await dk(st.km):await ensureT()}catch(e){$('outnote').textContent='Não consegui carregar os dados deste raio.';return}
+  if(seq!==draw.seq)return;
+  await drawComp();if(seq!==draw.seq)return;
+  isoL.clearLayers();cfL.clearLayers();circL.clearLayers();
+  drawPins(C?-1:st.store);
+  if(C)drawConflict(D);else drawStore(D);
+  drawCands(D);
+  if(refit)fit();
+}
+function getPoly(D,i,m,r){if(st.kind==='d')return (D.s[i]||{})[m];return ((D.s[i]||{})[m]||{})[r]}
+
+function drawConflict(D){
+  const m=MN[st.cm],dist=st.kind==='d',r=dist?st.km:st.tc,u=dist?' km':' min';
+  B.stores.forEach((s,i)=>{
+    if(st.cm==='circle')L.circle([s.lat,s.lng],{radius:r*1000,color:m.c,weight:1.5,fillColor:m.c,fillOpacity:.07,interactive:false}).addTo(isoL);
+    else{const p=poly(getPoly(D,i,st.cm,r),{color:m.c,weight:1.6,opacity:.9,fillColor:m.c,fillOpacity:.09});if(p)p.bindTooltip(`${esc(s.name)} · ${m.n} ${r}${u}`,{sticky:true,className:'lbl'}).addTo(isoL)}});
+  const cz=dist?D.conf[st.cm]:(D.conf[st.cm]||{})[r];
+  const pc=poly(cz,{color:'#d4192c',weight:1.3,fillColor:'#d4192c',fillOpacity:.4});if(pc)pc.bindTooltip('Área disputada por 2 ou mais lojas',{sticky:true,className:'lbl'}).addTo(cfL);
+  const P=(dist?D.pairs[st.cm]:(D.pairs[st.cm]||{})[r])||[];
+  $('outh').textContent=`Sobreposições · ${m.n}, ${r}${u}`;
+  $('key').innerHTML=`<span><i style="--c:${m.c};--o:.35"></i>Alcance de cada loja</span><span><i style="--c:#d4192c;--o:.7"></i>Área disputada</span>`;
+  const sorted=[...P].sort((a,b)=>b[2]-a[2]);
+  const lone=B.stores.map((s,i)=>i).filter(i=>!P.some(p=>p[0]===i||p[1]===i)).map(i=>B.stores[i].name);
+  $('outnote').textContent=P.length?`${P.length} ${P.length>1?'pares de lojas dividem':'par de lojas divide'} área. Toque numa linha para aproximar.`:'Nenhuma loja divide área neste raio.';
+  const mx=Math.max(1,...P.map(p=>Math.max(p[3],p[4])));
+  $('out1').innerHTML=(P.length?`<tr><th>Lojas</th><th>Em comum</th><th>% de cada</th></tr>`+sorted.map(p=>`<tr data-a="${p[0]}" data-b="${p[1]}"><td>${esc(B.stores[p[0]].name)} × ${esc(B.stores[p[1]].name)}</td><td class="n">${fmt(p[2])} km²</td><td class="n">${fmt(p[3],0)}% · ${fmt(p[4],0)}%<span class="bar" style="width:${Math.max(p[3],p[4])/mx*100}%"></span></td></tr>`).join(''):'')+
+    (lone.length?`<tr><td colspan="3" style="color:var(--mute)">Sem conflito: ${lone.map(esc).join(', ')}</td></tr>`:'');
+  compTable(D,st.cm,r);
+}
+
+function drawStore(D){
+  const s=B.stores[st.store],dist=st.kind==='d',u=dist?' km':' min';
+  const act=MODES.filter(m=>m.k!=='circle'&&st.sm.has(m.k)&&!(dist&&m.k==='public_transport'));
+  const rs=dist?[st.km]:[...st.tm].sort((a,b)=>b-a);
+  for(const m of act)rs.forEach((r,j)=>{const p=poly(getPoly(D,st.store,m.k,r),{color:m.c,weight:j===rs.length-1?2.4:1.5,opacity:.95,fillColor:m.c,fillOpacity:Math.max(.06,.15/rs.length)});if(p)p.bindTooltip(`${m.n} · ${r}${u}`,{sticky:true,className:'lbl'}).addTo(isoL)});
+  if(dist&&st.circ){L.circle([s.lat,s.lng],{radius:st.km*1000,color:INK(),weight:1.4,dashArray:'5 6',fill:false,interactive:false}).addTo(circL);
+    L.tooltip({permanent:true,direction:'center',className:'lbl',interactive:false}).setLatLng([s.lat+st.km/110.57,s.lng]).setContent(`${st.km} km`).addTo(circL)}
+  $('outh').textContent=`Área coberta · ${s.name}`;$('key').innerHTML='';$('outnote').textContent='Em km², pelas ruas, comparado ao círculo de mesmo raio.';
+  const asc=rs.slice().reverse();
+  let h=`<tr><th></th>${asc.map(r=>`<th>${r}${u}</th>`).join('')}</tr>`;
+  for(const m of act)h+=`<tr><td class="dot" style="--c:${m.c}">${m.n}</td>${asc.map(r=>{const p=getPoly(D,st.store,m.k,r);return `<td class="n">${p&&p.length?fmt(km2(p,s.lat)):'–'}</td>`}).join('')}</tr>`;
+  if(dist)h+=`<tr><td class="dot" style="--c:#3a3a3a">Linha reta</td><td class="n">${fmt(Math.PI*st.km*st.km)}</td></tr>`;
+  $('out1').innerHTML=act.length?h:'<tr><td>Escolha ao menos um modo.</td></tr>';
+  const m0=(act.find(m=>m.k==='driving')||act[0]||{k:'circle'}).k;
+  compTable(D,dist||m0!=='circle'?m0:'driving',dist?st.km:Math.max(...st.tm,10),st.store);
+}
+
+function compTable(D,mode,r,only){
+  const u=st.kind==='d'?' km':' min';
+  const rows=[];
+  B.stores.forEach((s,i)=>{if(only!=null&&i!==only)return;
+    const p=mode==='circle'?null:getPoly(D,i,mode,r);
+    const hit=o=>mode==='circle'?kmBetween(s,o)<=r:!!(p&&inMP(p,o.lng,o.lat));
+    rows.push({i,s,inside:B.comp.filter(c=>compOn(c)&&hit(c)),lets:B.stores.filter((o,j)=>j!==i&&hit(o))})});
+  $('out2h').textContent=`Dentro do alcance · ${MN[mode]?.n||''} ${r}${u}`;
+  rows.sort((a,b)=>b.inside.length-a.inside.length||b.lets.length-a.lets.length);
+  $('out2').innerHTML=`<tr><th>Loja</th><th>Mana</th><th>Outros</th><th>Let's</th></tr>`+rows.map(o=>{
+    const mana=o.inside.filter(c=>c.brand==='Mana Poke').length,oth=o.inside.length-mana;
+    return `<tr data-a="${o.i}" title="${esc(o.inside.map(c=>c.name).join(', '))}"><td>${esc(o.s.name)}</td><td class="n">${st.mana?mana:'–'}</td><td class="n">${st.out?oth:'–'}</td><td class="n">${o.lets.length}</td></tr>`}).join('')+
+    (only!=null&&rows[0]?`<tr><td colspan="4" style="color:var(--mute);text-align:left">${rows[0].inside.length?rows[0].inside.map(c=>esc(c.name)).join(' · '):'Nenhum concorrente dentro.'}</td></tr>`:'');
+}
+
+/* ---------- lojas candidatas ---------- */
+const API=()=>!!CFG.api;
+const RC={};
+async function api(params){const u=CFG.api+'?'+new URLSearchParams(params);const r=await fetch(u);const j=await r.json();if(j.error)throw new Error(j.error);return j}
+function candMode(){if(st.view==='c')return st.cm;const a=['driving','walking','cycling','public_transport'].find(k=>st.sm.has(k)&&!(st.kind==='d'&&k==='public_transport'));return a||'circle'}
+function candR(){return st.kind==='d'?st.km:(st.view==='c'?st.tc:Math.max(...st.tm,10))}
+function reachOf(c,mode,r,fetchOk){
+  if(mode==='circle'||!API())return null;
+  const k=[c.lat.toFixed(5),c.lng.toFixed(5),st.kind,mode,r].join('|');
+  if(RC[k]&&RC[k].mp)return RC[k];
+  if(!fetchOk||RC[k])return RC[k]||null;
+  RC[k]={loading:true};
+  api(st.kind==='d'?{op:'dist',lat:c.lat,lng:c.lng,km:r,mode}:{op:'time',lat:c.lat,lng:c.lng,min:r,mode})
+    .then(j=>{RC[k]={mp:j.mp};draw(false)}).catch(e=>{RC[k]={err:e.message};draw(false);setTimeout(()=>{if(RC[k]&&RC[k].err)delete RC[k]},20000)});
+  return RC[k];
+}
+function circleMP(c,r){const k=111.32*Math.cos(c.lat*Math.PI/180),ring=[];for(let i=0;i<=72;i++){const t=i/72*2*Math.PI;ring.push([c.lng+r/k*Math.cos(t),c.lat+r/110.57*Math.sin(t)])}return [[ring]]}
+function interKm2(a,b){if(!window.turf)return 0;try{const x=turf.intersect(turf.featureCollection([turf.multiPolygon(a),turf.multiPolygon(b)]));return x?turf.area(x)/1e6:0}catch(e){return 0}}
+function interGeo(a,b){try{return turf.intersect(turf.featureCollection([turf.multiPolygon(a),turf.multiPolygon(b)]))}catch(e){return null}}
+function drawCands(D){
+  fpL.clearLayers();
+  const mode=candMode(),r=candR(),u=st.kind==='d'?' km':' min',m=MN[mode]||MN.circle;
+  $('candhelp').textContent=API()?`Busque um endereço acima ou marque no mapa. O alcance da candidata usa o modo e o raio escolhidos (${m.n}, ${r}${u}) e é comparado com as lojas no mesmo modo e raio.`:'Busque um bairro ou marque no mapa. Aqui o raio é em linha reta; no site do alto (estudioalto.com.br/mapa-alto-v1) a candidata ganha alcance pelas ruas.';
+  if(!cands.length){$('cands').innerHTML='';return}
+  const html=[];
+  cands.forEach((c,n)=>{
+    const R=reachOf(c,mode,r,!timer);
+    const mp=R&&R.mp?R.mp:(st.kind==='d'?circleMP(c,r):null);
+    const isCircle=!(R&&R.mp);
+    if(mp)L.polygon(toLL(mp),{color:'#FA6600',weight:2.2,dashArray:'7 5',fillColor:'#FA6600',fillOpacity:.07,interactive:false}).addTo(fpL);
+    L.marker([c.lat,c.lng],{icon:L.divIcon({className:'',html:'<div class="fp"></div>',iconSize:[16,16]}),zIndexOffset:3000,title:c.name})
+      .bindTooltip(esc(c.name),{permanent:true,direction:'right',offset:[10,0],className:'lbl'}).addTo(fpL);
+    const rows=[];let tot=mp?km2(mp,c.lat):0;
+    if(mp)B.stores.forEach((s,i)=>{
+      const sm=mode==='circle'||isCircle&&mode!=='circle'?(st.kind==='d'?circleMP(s,r):null):getPoly(D,i,mode,r);
+      const other=isCircle?(st.kind==='d'?circleMP(s,r):null):sm;
+      if(!other||!other.length)return;
+      if(kmBetween(c,s)>(st.kind==='d'?2*r+1:60))return;
+      const A=interKm2(mp,other);if(A<0.01)return;
+      rows.push([s.name,A,100*A/tot]);
+      const g=interGeo(mp,other);if(g)L.geoJSON(g,{style:{color:'#d4192c',weight:1.2,fillColor:'#d4192c',fillOpacity:.45},interactive:false}).addTo(fpL);
+    });
+    rows.sort((a,b)=>b[1]-a[1]);
+    const inC=mp?B.comp.filter(x=>compOn(x)&&inMP(mp,x.lng,x.lat)).length:0;
+    const status=R&&R.loading?'calculando alcance pelas ruas…':R&&R.err?esc(R.err):isCircle?(mode==='circle'?'linha reta':API()?'linha reta (sem dado de ruas para este modo)':'linha reta'):`${m.n}, ${r}${u}, pelas ruas`;
+    html.push(`<div class="cand"><header><i></i><span data-go="${n}">${esc(c.name)}</span><button data-del="${n}" aria-label="Remover ${esc(c.name)}">×</button></header><p>${status}${mp?` · ${fmt(tot)} km² · ${inC} concorrente${inC===1?'':'s'} dentro`:''}</p>`+
+      (mp?(rows.length?`<ul>${rows.map(x=>`<li><b>${esc(x[0])}</b><em>${fmt(x[1])} km² · ${fmt(x[2],0)}%</em></li>`).join('')}</ul>`:'<p>Sem conflito com as lojas existentes.</p>'):'<p>Escolha um raio em km para ver o círculo.</p>')+'</div>');
+  });
+  $('cands').innerHTML=html.join('');
+}
+function addCand(lat,lng,name){cands.push({lat,lng,name:name||`Candidata ${cands.length+1}`});saveC();draw(false)}
+
+/* ---------- busca ---------- */
+let hits=[],hi=0;
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function search(){
+  const q=norm($('q').value.trim());if(q.length<2){$('res').style.display='none';hits=[];return}
+  hits=[...B.stores.map((s,i)=>({t:"Let's Poke "+s.name,sub:'loja',c:'#FA6600',lat:s.lat,lng:s.lng,store:i})),
+        ...B.comp.map(c=>({t:c.name,sub:c.brand==='Mana Poke'?'Mana Poke':'concorrente',c:c.brand==='Mana Poke'?'#1f1f1f':'#9a9a9a',lat:c.lat,lng:c.lng})),
+        ...B.labels.map(l=>({t:l[0],sub:'bairro / cidade',c:'transparent',lat:l[1],lng:l[2]}))].filter(h=>norm(h.t).includes(q)).slice(0,10);
+  hi=0;$('res').innerHTML=hits.length?hits.map((h,i)=>`<button role="option" data-i="${i}" class="${i?'':'on'}"><span class="dot" style="--c:${h.c}"></span>${esc(h.t)}<small>${h.sub}</small></button>`).join(''):'<button disabled>Nada encontrado no mapa</button>';
+  $('res').style.display='block';
+  if(API()&&q.length>=4){clearTimeout(search.t);const qq=$('q').value.trim();search.t=setTimeout(async()=>{try{const j=await api({op:'geo',q:qq});if($('q').value.trim()!==qq)return;
+    const ad=j.results.map(x=>({t:x.label,sub:'endereço · + candidata',c:'#FA6600',lat:x.lat,lng:x.lng,addr:true}));hits=hits.filter(h=>!h.addr).concat(ad).slice(0,14);
+    $('res').innerHTML=hits.map((h,i)=>`<button role="option" data-i="${i}" class="${i===hi?'on':''}"><span class="dot" style="--c:${h.c}"></span>${esc(h.t)}<small>${h.sub}</small></button>`).join('');$('res').style.display='block'}catch(e){}},450)}
+}
+function go(h){if(!h)return;$('res').style.display='none';$('q').value=h.t;
+  if(h.store!=null){st.view='s';st.store=h.store;save();ui();draw(true)}else{if(h.addr)addCand(h.lat,h.lng,h.t.split(',').slice(0,2).join(','));map.flyTo([h.lat,h.lng],st.kind==='d'?Math.max(11,15-Math.log2(st.km)):12,{duration:.8})}}
+
+/* ---------- enquadrar ---------- */
+function fit(){
+  if(st.view==='c'){const sp=B.stores.filter(s=>s.lng>-47&&s.lng<-46.4&&s.lat<-23.4);map.fitBounds(L.latLngBounds(sp.map(s=>[s.lat,s.lng])).pad(.15));return}
+  const s=B.stores[st.store],r=st.kind==='d'?st.km:Math.max(...st.tm,10)/3;
+  map.fitBounds(L.latLng(s.lat,s.lng).toBounds(Math.max(3,r)*2300),{padding:[16,16]})}
+
+/* ---------- animação ---------- */
+function stop(){clearInterval(timer);timer=null;save();ui()}
+function play(){
+  if(timer){stop();return}
+  st.kind='d';if(st.km>=15)st.km=1;
+  for(let k=1;k<=15;k++)dk(k).catch(()=>{});
+  ui();draw(false);
+  timer=setInterval(()=>{if(st.km>=15){stop();return}st.km++;ui();draw(false)},900);ui();
+}
+
+function bind(){
+  $('v-c').onclick=()=>{st.view='c';save();ui();draw(true)};
+  $('v-s').onclick=()=>{st.view='s';save();ui();draw(true)};
+  $('store').onchange=e=>{st.store=+e.target.value;save();ui();draw(true)};
+  $('m-d').onclick=()=>{st.kind='d';save();ui();draw(false)};
+  $('m-t').onclick=()=>{if(timer)stop();st.kind='t';if(st.view==='s')st.sm.add('public_transport');save();ui();draw(false)};
+  let kt;$('km').oninput=e=>{if(timer)stop();st.km=+e.target.value;ui();clearTimeout(kt);kt=setTimeout(()=>{save();draw(false)},50)};
+  $('play').onclick=play;
+  $('rings').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const v=+b.dataset.r;if(st.view==='c')st.tc=v;else st.tm.has(v)?st.tm.delete(v):st.tm.add(v);save();ui();draw(false)};
+  $('modes').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const k=b.dataset.m;if(st.view==='c')st.cm=k;else st.sm.has(k)?st.sm.delete(k):st.sm.add(k);save();ui();draw(false)};
+  $('circ').onchange=e=>{st.circ=e.target.checked;save();draw(false)};
+  $('c-mana').onchange=e=>{st.mana=e.target.checked;save();draw(false)};
+  $('c-out').onchange=e=>{st.out=e.target.checked;save();draw(false)};
+  $('c-reach').onchange=e=>{st.reach=e.target.checked;save();draw(false)};
+  const pickOff=()=>{picking=false;$('pick').setAttribute('aria-pressed',false);document.body.classList.remove('pick-on')};
+  $('night').onclick=()=>{st.dark=!st.dark;save();applyNight();draw(false)};
+  $('pick').onclick=()=>{picking=!picking;$('pick').setAttribute('aria-pressed',picking);document.body.classList.toggle('pick-on',picking)};
+  $('clear').onclick=()=>{cands=[];saveC();draw(false)};
+  $('cands').onclick=e=>{const d=e.target.closest('[data-del]');if(d){cands.splice(+d.dataset.del,1);saveC();draw(false);return}const g=e.target.closest('[data-go]');if(g){const c=cands[+g.dataset.go];map.flyTo([c.lat,c.lng],13,{duration:.6})}};
+  map.on('click',e=>{if(!picking)return;addCand(e.latlng.lat,e.latlng.lng);pickOff()});
+  $('q').oninput=search;
+  $('q').onkeydown=e=>{const bs=[...$('res').querySelectorAll('button[data-i]')];if(!bs.length)return;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();hi=(hi+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length;bs.forEach((b,i)=>b.classList.toggle('on',i===hi))}
+    else if(e.key==='Enter'){e.preventDefault();go(hits[hi])}else if(e.key==='Escape')$('res').style.display='none'};
+  $('res').onclick=e=>{const b=e.target.closest('[data-i]');if(b)go(hits[+b.dataset.i])};
+  document.addEventListener('click',e=>{if(!e.target.closest('.search'))$('res').style.display='none'});
+  const rowGo=e=>{const t=e.target.closest('tr[data-a]');if(!t)return;const a=B.stores[+t.dataset.a];
+    if(t.dataset.b!=null){const b=B.stores[+t.dataset.b];map.fitBounds(L.latLngBounds([[a.lat,a.lng],[b.lat,b.lng]]).pad(.6),{maxZoom:14})}
+    else map.fitBounds(L.latLng(a.lat,a.lng).toBounds(Math.max(3,st.kind==='d'?st.km:8)*2300))};
+  $('out1').onclick=rowGo;$('out2').onclick=rowGo;
+}
+
+function loadJS(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+function loadCSS(href){const l=document.createElement('link');l.rel='stylesheet';l.href=href;document.head.appendChild(l)}
+async function loadLibs(){loadCSS('https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css');await loadJS('https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js');await loadJS('https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js')}
+async function boot(){
+  B=await getJSON('data/base.json');
+  map=L.map('map',{zoomSnap:.25,minZoom:8,maxZoom:17,preferCanvas:true});
+  map.attributionControl.setPrefix(false).addAttribution('Mapa © OpenStreetMap, OpenFreeMap · alcance TravelTime · lojas via Google Maps');
+  bgO=L.layerGroup().addTo(map);bgC=L.layerGroup().addTo(map);lblL=L.layerGroup().addTo(map);isoL=L.layerGroup().addTo(map);cfL=L.layerGroup().addTo(map);circL=L.layerGroup().addTo(map);compL=L.layerGroup().addTo(map);fpL=L.layerGroup().addTo(map);pinL=L.layerGroup().addTo(map);
+  $('store').innerHTML=B.stores.map((s,i)=>`<option value="${i}">${esc(s.name)}</option>`).join('');
+  if(st.store>=B.stores.length)st.store=0;
+  st.km=Math.min(15,Math.max(1,st.km|0||3));
+  applyNight();ui();bind();fit();
+  $('livenote').textContent=API()?'ao vivo':'';
+  if(CFG.live){try{await loadLibs();L.maplibreGL({style:'https://tiles.openfreemap.org/styles/positron',interactive:false}).addTo(map);liveBase=true}catch(e){liveBase=false}}
+  if(!liveBase)bgInit();
+  $('foot').textContent=`Alcance pelas ruas calculado com a API TravelTime, saída na ${B.departure}. Lojas Let's Poke: 1 a 15 km a pé, de bike e de carro, e 10 a 30 min nos quatro modos. Concorrentes: alcance de carro até 8 km; acima disso, linha reta. ${B.comp.length} lojas de poke concorrentes levantadas no Google Maps num raio de 15 km das Let's Poke (pode faltar alguma). “Carro / moto” usa a malha de carro, a melhor aproximação para entregas. Vila Mariana (em obra) não entra.`;
+  $('load').remove();
+  loadJS('https://cdn.jsdelivr.net/npm/@turf/turf@7.1.0/turf.min.js').then(()=>draw(false)).catch(()=>{});
+  await draw(false);
+}
+boot().catch(e=>{$('load').textContent='Não foi possível carregar o mapa ('+e.message+').'});
+}
+</script>
+</body>
+</html>
