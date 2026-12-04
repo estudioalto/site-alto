@@ -232,7 +232,7 @@ const IC={
 const MODES=[
  {k:'walking',n:'A pé',c:'#FA6600'},{k:'cycling',n:'Bike',c:'#7a3fd1'},{k:'driving',n:'Carro / moto',c:'#1240e0'},
  {k:'public_transport',n:'Transp. público',c:'#0f8b8d'},{k:'circle',n:'Linha reta',c:'#7a7a7a'}];
-const CFG={api:'',live:/(^|\.)estudioalto\.com\.br$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)};
+const CFG={api:'https://script.google.com/macros/s/AKfycbw2-WwUUkRUjHzhYykjVcA1_kULoBrbsw2MnrYKpuCdDUSZDCjIkUf8wtb1AwBaf7n1/exec',live:/(^|\.)estudioalto\.com\.br$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)};
 const MN=Object.fromEntries(MODES.map(m=>[m.k,m]));
 const TR=[10,15,20,30];
 const st={view:'c',store:0,kind:'d',km:3,tc:15,tm:new Set([15]),cm:'driving',sm:new Set(['walking','driving']),circ:true,mana:true,out:true,reach:false,dark:document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches)};
