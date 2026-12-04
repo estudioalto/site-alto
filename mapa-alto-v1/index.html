@@ -164,9 +164,14 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 
   <div class="grp">
     <h2>Camadas</h2>
+    <div class="seg" role="group" aria-label="Fundo do mapa" id="g-base" style="margin-bottom:10px">
+      <button id="b-map" aria-pressed="true">Mapa</button>
+      <button id="b-sat" aria-pressed="false">Satélite</button>
+    </div>
     <label class="tog"><input type="checkbox" id="c-mana" checked><i style="--c:var(--ink)"></i>Mana Poke</label>
     <label class="tog"><input type="checkbox" id="c-out" checked><i style="--c:#9a9a9a"></i>Outras redes de poke</label>
     <label class="tog"><input type="checkbox" id="c-reach">Alcance dos concorrentes (carro, até 8 km)</label>
+    <label class="tog" id="t-heat"><input type="checkbox" id="c-heat">Calor de potencial (score 0–100)</label>
     <label class="tog" id="t-cells" hidden><input type="checkbox" id="c-cells" checked>Mostrar calor no mapa</label>
     <label class="tog" id="t-circ"><input type="checkbox" id="circ" checked>Raio em linha reta junto</label>
   </div>
@@ -230,8 +235,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .mapw{position:relative}
 #map{position:absolute;inset:0;background:#f6f5f2}
 .load{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;color:var(--mute);z-index:999;background:var(--bg)}
-.pin{width:22px;height:22px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 2px 6px #0005}
-.pin.sel{width:30px;height:30px;background:#1f1f1f;border:5px solid var(--acc)}.night .pin.sel{background:#fff}
+.pin{width:18px;height:18px;border-radius:50%;background:var(--acc);border:0;box-shadow:0 1px 4px #0004}
+.pin.sel{width:26px;height:26px;background:var(--acc);border:0;box-shadow:0 0 0 3px rgba(255,102,0,.35),0 1px 4px #0004}
 .cp{width:11px;height:11px;transform:rotate(45deg);background:#1f1f1f;border:2px solid #fff;box-shadow:0 1px 3px #0006;border-radius:2px}
 .cp.o{background:#9a9a9a}
 .fp{width:16px;height:16px;border-radius:50%;background:#fff;border:4px solid var(--acc);box-shadow:0 1px 4px #0006}
@@ -305,6 +310,7 @@ th{font-weight:400;text-transform:uppercase;letter-spacing:.1em;font-size:10px}
 .hud b{color:#ff6600;font-weight:700}
 .leaflet-overlay-pane canvas{filter:drop-shadow(0 0 5px rgba(255,102,0,.28))}
 .night .leaflet-overlay-pane canvas{filter:drop-shadow(0 0 7px rgba(255,140,60,.45))}
+.sat .mapw::before{opacity:.5}.sat .leaflet-overlay-pane canvas{filter:drop-shadow(0 0 3px rgba(0,0,0,.6))}
 .pin{position:relative;background:#ff6600}
 .pin::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:1.5px solid #ff6600;opacity:0;animation:lp-pulse 2.6s ease-out infinite}
 @keyframes lp-pulse{0%{transform:scale(.55);opacity:.9}100%{transform:scale(1.5);opacity:0}}
@@ -335,7 +341,7 @@ const MODES=[
 const CFG={api:'https://script.google.com/macros/s/AKfycbw2-WwUUkRUjHzhYykjVcA1_kULoBrbsw2MnrYKpuCdDUSZDCjIkUf8wtb1AwBaf7n1/exec',live:/(^|\.)estudioalto\.com\.br$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)};
 const MN=Object.fromEntries(MODES.map(m=>[m.k,m]));
 const TR=[10,15,20,30];
-const st={view:'c',store:0,kind:'d',km:3,tc:15,tm:new Set([15]),cm:'driving',sm:new Set(['walking','driving']),circ:true,mana:true,out:true,reach:false,dark:document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches)};
+const st={view:'c',store:0,kind:'d',km:3,tc:15,tm:new Set([15]),cm:'driving',sm:new Set(['walking','driving']),circ:true,mana:true,out:true,reach:false,heat:false,sat:false,dark:document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches)};
 try{const s=JSON.parse(localStorage.getItem('lp-alcance3')||'null');if(s)Object.assign(st,s,{tm:new Set(s.tm||[15]),sm:new Set(s.sm||['walking','driving'])})}catch(e){}
 const save=()=>{try{localStorage.setItem('lp-alcance3',JSON.stringify({...st,tm:[...st.tm],sm:[...st.sm]}))}catch(e){}};
 const $=id=>document.getElementById(id);
@@ -368,7 +374,7 @@ function ui(){
   if(window.__hud)try{window.__hud()}catch(e){}
   const C=st.view==='c',dist=st.kind==='d',PV=st.view==='p';
   $('v-p').setAttribute('aria-pressed',PV);
-  for(const id of['g-med','g-mode','g-o1','g-o2'])$(id).hidden=PV;for(const id of['g-pot','g-wt','g-hot','t-cells'])$(id).hidden=!PV;$('foot').dataset.p=PV?1:'';if(!PV&&window.FOOT)$('foot').textContent=window.FOOT;if(PV&&SC)$('foot').textContent='Score: '+SC.fonte+' Notas de 0 a 100 relativas à área comparada; concorrência poke combina o levantamento no Google Maps (perto das Let\'s Poke) com lojas de poke do OpenStreetMap no resto do estado, e pode faltar alguma.';
+  for(const id of['g-med','g-mode','g-o1','g-o2'])$(id).hidden=PV;const HV=PV||st.heat;for(const id of['g-pot','g-wt','g-hot'])$(id).hidden=!HV;$('t-cells').hidden=!PV;$('t-heat').hidden=PV;$('c-heat').checked=st.heat;$('foot').dataset.p=HV?1:'';if(!HV&&window.FOOT)$('foot').textContent=window.FOOT;if(HV&&SC)$('foot').textContent='Score: '+SC.fonte+' Notas de 0 a 100 relativas à área comparada; concorrência poke combina o levantamento no Google Maps (perto das Let\'s Poke) com lojas de poke do OpenStreetMap no resto do estado, e pode faltar alguma.';
   $('v-c').setAttribute('aria-pressed',C);$('v-s').setAttribute('aria-pressed',st.view==='s');
   $('m-d').setAttribute('aria-pressed',dist);$('m-t').setAttribute('aria-pressed',!dist);
   $('g-store').hidden=st.view!=='s';$('g-km').hidden=!dist||PV;$('g-t').hidden=dist||PV;
@@ -388,14 +394,14 @@ function ui(){
 
 /* ---------- fundo ---------- */
 function bgInit(){
-  for(const o of B.bg.over)L.imageOverlay(o.src,o.b,{interactive:false}).addTo(bgO);
+  for(const o of B.bg.over)L.imageOverlay(o.src,o.b,{interactive:false,pane:'tilePane'}).addTo(bgO);
   B.bg.chunks.forEach(c=>{c.bounds=L.latLngBounds(c.b);c.layer=null});
   map.on('moveend',bgUpdate);bgUpdate();
 }
 function bgUpdate(){
   const z=map.getZoom(),v=map.getBounds().pad(.3);
   for(const c of B.bg.chunks){const want=z>=12.75&&v.intersects(c.bounds);
-    if(want&&!c.layer)c.layer=L.imageOverlay(c.src,c.b,{interactive:false}).addTo(bgC);
+    if(want&&!c.layer)c.layer=L.imageOverlay(c.src,c.b,{interactive:false,pane:'tilePane'}).addTo(bgC);
     else if(!want&&c.layer&&z<12){bgC.removeLayer(c.layer);c.layer=null}}
   lblL.clearLayers();
   const maxR=z<10.5?0:z<12?1:z<13.75?2:3,vv=map.getBounds();let n=0;
@@ -404,7 +410,7 @@ function bgUpdate(){
 }
 
 /* ---------- desenho ---------- */
-const pinIcon=sel=>L.divIcon({className:'',html:`<div class="pin${sel?' sel':''}"></div>`,iconSize:sel?[30,30]:[22,22],iconAnchor:sel?[15,15]:[11,11]});
+const pinIcon=sel=>L.divIcon({className:'',html:`<div class="pin${sel?' sel':''}"></div>`,iconSize:sel?[26,26]:[18,18],iconAnchor:sel?[13,13]:[9,9]});
 function drawPins(sel){
   pinL.clearLayers();
   B.stores.forEach((s,i)=>L.marker([s.lat,s.lng],{icon:pinIcon(sel===i),zIndexOffset:sel===i?2000:1000,title:"Let's Poke "+s.name})
@@ -435,6 +441,7 @@ async function draw(refit){
   if(potL)potL.clearLayers();
   if(st.view==='p'){drawPins(-1);await drawPotential();drawCands(D);if(refit)map.fitBounds(L.latLngBounds(B.stores.filter(s=>s.lng>-47&&s.lng<-46.4&&s.lat<-23.4).map(s=>[s.lat,s.lng])).pad(.6));return}
   if(C)drawConflict(D);else drawStore(D);
+  if(st.heat){await drawPotential();if(seq!==draw.seq)return}
   drawCands(D);
   if(refit)fit();
 }
@@ -553,7 +560,13 @@ function addCand(lat,lng,name){cands.push({lat,lng,name:name||`Candidata ${cands
 const WDEF={pop:25,renda:25,dens:10,rest:15,conc:15,canib:10};
 const WLAB={pop:['População','no raio de 3 km'],renda:['Renda','média dos domicílios, 3 km'],dens:['Densidade','hab/km² da célula'],rest:['Restaurantes','comida a ~1 km'],conc:['Concorrência poke','penaliza, 3 km'],canib:['Canibalização','perto de Let\'s Poke']};
 let W={...WDEF};try{const w=JSON.parse(localStorage.getItem('lp-w')||'null');if(w)W={...WDEF,...w}}catch(e){}
-let SC=null,scope='v',cellsOn=true,potL=null;
+let SC=null,scope='v',cellsOn=true,potL=null,satL=null,glL=null;
+function applyBase(){
+  $('b-map').setAttribute('aria-pressed',!st.sat);$('b-sat').setAttribute('aria-pressed',st.sat);
+  if(!CFG.live&&!liveBase){$('b-sat').disabled=true;$('b-sat').title='Satélite só no site do alto';return}
+  if(st.sat){if(!satL)satL=L.layerGroup([L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:19,attribution:'Imagens © Esri, Maxar, Earthstar Geographics'}),L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,pane:'shadowPane',opacity:.9})]);satL.addTo(map);if(glL)map.removeLayer(glL);document.body.classList.add('sat')}
+  else{if(satL)map.removeLayer(satL);if(glL&&!map.hasLayer(glL))glL.addTo(map);document.body.classList.remove('sat')}
+}
 async function loadScore(){if(SC)return SC;await loadJS('https://cdn.jsdelivr.net/npm/h3-js@4.1.0/dist/h3-js.umd.js');
   const d=await getJSON('data/score.json');const H=window.h3;
   const pk=[...B.comp.map(c=>({lat:c.lat,lng:c.lng})),...d.poke_osm.map(p=>({lat:p[1],lng:p[2]}))];
@@ -579,15 +592,16 @@ function ramp(t){const st=[[0,[42,58,143]],[.2,[31,143,176]],[.4,[92,199,154]],[
 async function drawPotential(){
   $('potnote').textContent='carregando…';await loadScore();$('potnote').textContent='';if(!$('foot').dataset.f){$('foot').dataset.f=1;ui()}
   const inScope=scoreAll();
-  if(!potL)potL=L.layerGroup().addTo(map);potL.clearLayers();
+  if(!potL){map.createPane('heat');map.getPane('heat').style.zIndex=350;window.HR=L.canvas({pane:'heat'});potL=L.layerGroup().addTo(map)}potL.clearLayers();
+  const OV=st.view!=='p';
   const v=map.getBounds().pad(.1),z=map.getZoom();
   if(cellsOn){
     let vis=SC.cells.filter(c=>v.contains([c.lat,c.lng]));
     if(z<10.25){ // agrega em hexágonos maiores
       const g=new Map();for(const c of vis){const p=h3.cellToParent(c.id,z<8.5?6:7);const o=g.get(p)||{s:0,w:0};o.s+=c.s*Math.sqrt(c.pop+1);o.w+=Math.sqrt(c.pop+1);g.set(p,o)}
-      for(const[id,o]of g){const sc=o.s/o.w;L.polygon(h3.cellToBoundary(id),{stroke:false,fillColor:ramp(sc/100),fillOpacity:.5,interactive:false}).addTo(potL)}
+      for(const[id,o]of g){const sc=o.s/o.w;L.polygon(h3.cellToBoundary(id),{pane:'heat',renderer:HR,stroke:false,fillColor:ramp(sc/100),fillOpacity:OV?.34:.5,interactive:false}).addTo(potL)}
     }else for(const c of vis){
-      L.polygon(h3.cellToBoundary(c.id),{color:ramp(c.s/100),weight:.6,opacity:.9,fillColor:ramp(c.s/100),fillOpacity:z>=14?.26:.46})
+      L.polygon(h3.cellToBoundary(c.id),{pane:'heat',renderer:HR,color:ramp(c.s/100),weight:OV?0:.6,opacity:.9,fillColor:ramp(c.s/100),fillOpacity:OV?(z>=14?.18:.3):(z>=14?.26:.46)})
         .on('click',e=>{if(picking)return;L.DomEvent.stopPropagation(e);openCell(c)}).addTo(potL)}
   }
   $('scopenote').textContent=scope==='v'?`Notas relativas às ${inScope.length.toLocaleString('pt-BR')} células habitadas visíveis. Mova ou aproxime o mapa (ou busque uma cidade) para comparar outra região.`:`Notas relativas a todas as ${SC.cells.length.toLocaleString('pt-BR')} células habitadas de SP e do Rio.`;
@@ -651,8 +665,10 @@ function bind(){
   $('sc-v').onclick=()=>{scope='v';$('sc-v').setAttribute('aria-pressed',true);$('sc-a').setAttribute('aria-pressed',false);drawPotential()};
   $('sc-a').onclick=()=>{scope='a';$('sc-a').setAttribute('aria-pressed',true);$('sc-v').setAttribute('aria-pressed',false);drawPotential()};
   $('wreset').onclick=()=>{W={...WDEF};try{localStorage.removeItem('lp-w')}catch(_){};$('weights').dataset.ok='';drawPotential()};
+  $('b-map').onclick=()=>{st.sat=false;save();applyBase()};$('b-sat').onclick=()=>{st.sat=true;save();applyBase()};
+  $('c-heat').onchange=e=>{st.heat=e.target.checked;save();ui();draw(false)};
   $('c-cells').onchange=e=>{cellsOn=e.target.checked;drawPotential()};
-  let mt;map.on('moveend',()=>{if(st.view==='p'){clearTimeout(mt);mt=setTimeout(drawPotential,150)}});
+  let mt;map.on('moveend',()=>{if(st.view==='p'||st.heat){clearTimeout(mt);mt=setTimeout(drawPotential,150)}});
   $('store').onchange=e=>{st.store=+e.target.value;save();ui();draw(true)};
   $('m-d').onclick=()=>{st.kind='d';save();ui();draw(false)};
   $('m-t').onclick=()=>{if(timer)stop();st.kind='t';if(st.view==='s')st.sm.add('public_transport');save();ui();draw(false)};
@@ -697,8 +713,9 @@ async function boot(){
   st.km=Math.min(15,Math.max(1,st.km|0||3));
   applyNight();ui();bind();fit();
   $('livenote').textContent=API()?'ao vivo':'';
-  if(CFG.live){try{await loadLibs();L.maplibreGL({style:'https://tiles.openfreemap.org/styles/positron',interactive:false}).addTo(map);liveBase=true}catch(e){liveBase=false}}
+  if(CFG.live){try{await loadLibs();glL=L.maplibreGL({style:'https://tiles.openfreemap.org/styles/positron',interactive:false}).addTo(map);liveBase=true}catch(e){liveBase=false}}
   if(!liveBase)bgInit();
+  applyBase();
   $('foot').textContent=`Alcance pelas ruas calculado com a API TravelTime, saída na ${B.departure}. Lojas Let's Poke: 1 a 15 km a pé, de bike e de carro, e 10 a 30 min nos quatro modos. Concorrentes: alcance de carro até 8 km; acima disso, linha reta. ${B.comp.length} lojas de poke concorrentes levantadas no Google Maps num raio de 15 km das Let's Poke (pode faltar alguma). “Carro / moto” usa a malha de carro, a melhor aproximação para entregas. Vila Mariana (em obra) não entra.`;
   window.FOOT=$('foot').textContent;
   $('load').remove();
