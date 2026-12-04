@@ -74,9 +74,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   </div>
 
   <div class="grp">
-    <div class="seg" role="group" aria-label="Ver">
+    <div class="seg seg3" role="group" aria-label="Ver">
       <button id="v-c" aria-pressed="true">Conflitos</button>
       <button id="v-s" aria-pressed="false">Uma loja</button>
+      <button id="v-p" aria-pressed="false">Potencial</button>
     </div>
   </div>
   <div class="grp" id="g-store">
@@ -94,7 +95,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   input[type=range]{width:100%;accent-color:var(--acc);height:28px}
   .ticks{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mute);padding:0 2px}
   </style>
-  <div class="grp">
+  <div class="grp" id="g-med">
     <h2>Medir por</h2>
     <div class="seg" role="group" aria-label="Medir por">
       <button id="m-d" aria-pressed="true">Distância (km)</button>
@@ -117,10 +118,46 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
     <div class="chips" id="rings"></div>
   </div>
 
-  <div class="grp">
+  <div class="grp" id="g-mode">
     <h2>Modo <span id="modenote"></span></h2>
     <div class="chips" id="modes"></div>
     <p class="note" id="ptnote"></p>
+  </div>
+
+  <style>
+  .seg3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ramp{height:10px;background:linear-gradient(90deg,#2a3a8f,#1f8fb0,#5cc79a,#f2d64b,#ff6600,#d4192c);margin:4px 0 4px}
+  .rampl{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.08em;color:var(--mute)}
+  .wt{display:grid;grid-template-columns:minmax(0,1fr) 92px 34px;gap:8px;align-items:center;font-size:11.5px;padding:3px 0}
+  .wt input{width:100%;height:24px;accent-color:var(--acc)}.wt b{font-weight:400;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+  .wt span i{font-style:normal;color:var(--mute);font-size:10px;display:block;line-height:1.2}
+  .hot{display:flex;flex-direction:column}
+  .hot button{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);padding:8px 2px;cursor:pointer;font:11.5px var(--mono)}
+  .hot button:hover{background:var(--chip)}
+  .hot .sc{font:700 20px/1 Glora,system-ui,sans-serif;color:#fff;text-align:center;padding:6px 0}
+  .hot small{display:block;color:var(--mute);font-size:10px;letter-spacing:.04em}
+  .hot em{font-style:normal;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+  .fic{font:11.5px/1.5 var(--mono);min-width:250px}.fic h3{font:700 15px/1.2 Glora,system-ui,sans-serif;margin:0 0 2px}
+  .fic .big2{font:700 40px/1 Glora,system-ui,sans-serif}
+  .fic table{font-size:11px;margin:8px 0}.fic td{padding:3px 4px}.fic .bar2{height:4px;background:var(--acc);display:block}
+  .fic button{margin-top:6px;border:1px solid #ff6600;background:#ff6600;color:#fff;font:400 10.5px var(--mono);text-transform:uppercase;letter-spacing:.1em;padding:8px 10px;cursor:pointer;width:100%}
+  </style>
+  <div class="grp" id="g-pot" hidden>
+    <h2>Score de potencial <span id="potnote"></span></h2>
+    <div class="ramp"></div><div class="rampl"><span>0 · frio</span><span>50</span><span>100 · quente</span></div>
+    <div class="seg" role="group" aria-label="Comparar dentro de" style="margin-top:12px">
+      <button id="sc-v" aria-pressed="true">Área visível</button>
+      <button id="sc-a" aria-pressed="false">SP + Rio inteiro</button>
+    </div>
+    <p class="note" id="scopenote"></p>
+  </div>
+  <div class="grp" id="g-wt" hidden>
+    <h2>Pesos <span><button class="btn" id="wreset" style="min-height:28px;padding:4px 8px">Restaurar</button></span></h2>
+    <div id="weights"></div>
+  </div>
+  <div class="grp" id="g-hot" hidden>
+    <h2>Pontos quentes <span id="hotnote"></span></h2>
+    <div class="hot" id="hot"></div>
   </div>
 
   <div class="grp">
@@ -128,6 +165,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
     <label class="tog"><input type="checkbox" id="c-mana" checked><i style="--c:var(--ink)"></i>Mana Poke</label>
     <label class="tog"><input type="checkbox" id="c-out" checked><i style="--c:#9a9a9a"></i>Outras redes de poke</label>
     <label class="tog"><input type="checkbox" id="c-reach">Alcance dos concorrentes (carro, até 8 km)</label>
+    <label class="tog" id="t-cells" hidden><input type="checkbox" id="c-cells" checked>Mostrar calor no mapa</label>
     <label class="tog" id="t-circ"><input type="checkbox" id="circ" checked>Raio em linha reta junto</label>
   </div>
 
@@ -173,13 +211,13 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   .key span{display:inline-flex;align-items:center;gap:6px}.key i{width:14px;height:10px;border-radius:2px;background:var(--c);opacity:var(--o,1)}
   .foot{font-size:11.5px;color:var(--mute);margin-top:auto;line-height:1.45}
   </style>
-  <div class="grp">
+  <div class="grp" id="g-o1">
     <h2 id="outh">Sobreposições</h2>
     <div class="key" id="key"></div>
     <p class="note" id="outnote"></p>
     <table id="out1"></table>
   </div>
-  <div class="grp">
+  <div class="grp" id="g-o2">
     <h2 id="out2h">Dentro do alcance</h2>
     <table id="out2"></table>
   </div>
@@ -326,10 +364,12 @@ const compOn=c=>(c.brand==='Mana Poke'?st.mana:st.out);
 /* ---------- painel ---------- */
 function ui(){
   if(window.__hud)try{window.__hud()}catch(e){}
-  const C=st.view==='c',dist=st.kind==='d';
-  $('v-c').setAttribute('aria-pressed',C);$('v-s').setAttribute('aria-pressed',!C);
+  const C=st.view==='c',dist=st.kind==='d',PV=st.view==='p';
+  $('v-p').setAttribute('aria-pressed',PV);
+  for(const id of['g-med','g-mode','g-o1','g-o2'])$(id).hidden=PV;for(const id of['g-pot','g-wt','g-hot','t-cells'])$(id).hidden=!PV;$('foot').dataset.p=PV?1:'';if(!PV&&window.FOOT)$('foot').textContent=window.FOOT;if(PV&&SC)$('foot').textContent='Score: '+SC.fonte+' Notas de 0 a 100 relativas à área comparada; concorrência poke combina o levantamento no Google Maps (perto das Let\'s Poke) com lojas de poke do OpenStreetMap no resto do estado, e pode faltar alguma.';
+  $('v-c').setAttribute('aria-pressed',C);$('v-s').setAttribute('aria-pressed',st.view==='s');
   $('m-d').setAttribute('aria-pressed',dist);$('m-t').setAttribute('aria-pressed',!dist);
-  $('g-store').hidden=C;$('g-km').hidden=!dist;$('g-t').hidden=dist;
+  $('g-store').hidden=st.view!=='s';$('g-km').hidden=!dist||PV;$('g-t').hidden=dist||PV;
   $('store').value=st.store;$('addr').textContent=B.stores[st.store].address||'';
   $('km').value=st.km;$('kmv').innerHTML=`${st.km}<small>km</small>`;
   $('kmnote').textContent=st.km>8?'concorrentes em linha reta acima de 8 km':'';
@@ -339,7 +379,7 @@ function ui(){
   $('modes').innerHTML=list.map(m=>`<button class="chip mode" style="--c:${m.c}" data-m="${m.k}" aria-pressed="${C?st.cm===m.k:st.sm.has(m.k)}">${IC[m.k]}${m.n}</button>`).join('');
   $('modenote').textContent=C?'um por vez':'vários juntos';
   $('ptnote').textContent=dist?'Transporte público só aparece em “Tempo (min)”: não existe raio em km para ele.':'';
-  $('t-circ').hidden=C||!dist;$('circ').checked=st.circ;
+  $('t-circ').hidden=C||!dist||PV;$('circ').checked=st.circ;
   $('c-mana').checked=st.mana;$('c-out').checked=st.out;$('c-reach').checked=st.reach;
   $('play').innerHTML=timer?IC.pause:IC.play;$('play').setAttribute('aria-label',timer?'Pausar':'Animar de 1 a 15 km');
 }
@@ -390,6 +430,8 @@ async function draw(refit){
   await drawComp();if(seq!==draw.seq)return;
   isoL.clearLayers();cfL.clearLayers();circL.clearLayers();
   drawPins(C?-1:st.store);
+  if(potL)potL.clearLayers();
+  if(st.view==='p'){drawPins(-1);await drawPotential();drawCands(D);if(refit)map.fitBounds(L.latLngBounds(B.stores.filter(s=>s.lng>-47&&s.lng<-46.4&&s.lat<-23.4).map(s=>[s.lat,s.lng])).pad(.6));return}
   if(C)drawConflict(D);else drawStore(D);
   drawCands(D);
   if(refit)fit();
@@ -504,6 +546,69 @@ async function geocode(q){
 }
 function addCand(lat,lng,name){cands.push({lat,lng,name:name||`Candidata ${cands.length+1}`});saveC();draw(false)}
 
+
+/* ---------- potencial (score 0–100) ---------- */
+const WDEF={pop:25,renda:25,dens:10,rest:15,conc:15,canib:10};
+const WLAB={pop:['População','no raio de 3 km'],renda:['Renda','média dos domicílios, 3 km'],dens:['Densidade','hab/km² da célula'],rest:['Restaurantes','comida a ~1 km'],conc:['Concorrência poke','penaliza, 3 km'],canib:['Canibalização','perto de Let\'s Poke']};
+let W={...WDEF};try{const w=JSON.parse(localStorage.getItem('lp-w')||'null');if(w)W={...WDEF,...w}}catch(e){}
+let SC=null,scope='v',cellsOn=true,potL=null;
+async function loadScore(){if(SC)return SC;await loadJS('https://cdn.jsdelivr.net/npm/h3-js@4.1.0/dist/h3-js.umd.js');
+  const d=await getJSON('data/score.json');const H=window.h3;
+  const pk=[...B.comp.map(c=>({lat:c.lat,lng:c.lng})),...d.poke_osm.map(p=>({lat:p[1],lng:p[2]}))];
+  const cells=d.rows.map(r=>{const[la,lo]=H.cellToLatLng(r[0]);return{id:r[0],pop:r[1],pop3:r[2],renda3:r[3],rest1:r[4],rest3:r[5],mun:d.muns[r[6]],renda:r[7],lat:la,lng:lo,dens:r[1]/d.area}});
+  SC={cells,pk,fonte:d.fonte,area:d.area};compDist();return SC}
+function compDist(){ // concorrência e distância até a Let's Poke mais próxima
+  for(const c of SC.cells){let cp=0,n=0;for(const p of SC.pk){const dd=kmBetween(c,p);if(dd<3){cp+=1-dd/3;n++}}c.conc=cp;c.nconc=n;
+    let dm=1e9,nm='';for(const s of B.stores){const dd=kmBetween(c,s);if(dd<dm){dm=dd;nm=s.name}}c.dlp=dm;c.nlp=nm}}
+function pctRank(arr,key){const v=arr.map(c=>c[key]).sort((a,b)=>a-b),n=v.length;return x=>{if(n<2)return .5;let lo=0,hi=n;while(lo<hi){const m=(lo+hi)>>1;if(v[m]<x)lo=m+1;else hi=m}return lo/(n-1)}}
+function scoreAll(){
+  const v=map.getBounds().pad(.15);
+  const scopeCells=scope==='v'?SC.cells.filter(c=>v.contains([c.lat,c.lng])):SC.cells;
+  const base=scopeCells.length>=30?scopeCells:SC.cells;
+  const fp=pctRank(base,'pop3'),fr=pctRank(base,'renda3'),fd=pctRank(base,'dens'),ff=pctRank(base,'rest1');
+  const tw=Object.values(W).reduce((a,b)=>a+b,0)||1;
+  for(const c of SC.cells){
+    const g={pop:fp(c.pop3),renda:fr(c.renda3),dens:fd(c.dens),rest:ff(c.rest1),conc:1-Math.min(1,c.conc/2.5),canib:Math.max(0,Math.min(1,(c.dlp-1.5)/(6-1.5)))};
+    c.g=g;c.s=Math.round(100*Object.keys(W).reduce((a,k)=>a+W[k]*g[k],0)/tw)}
+  return scopeCells;
+}
+function ramp(t){const st=[[0,[42,58,143]],[.2,[31,143,176]],[.4,[92,199,154]],[.6,[242,214,75]],[.8,[255,102,0]],[1,[212,25,44]]];
+  t=Math.max(0,Math.min(1,t));for(let i=1;i<st.length;i++)if(t<=st[i][0]){const[a,ca]=st[i-1],[b,cb]=st[i],k=(t-a)/(b-a);return `rgb(${ca.map((x,j)=>Math.round(x+(cb[j]-x)*k)).join(',')})`}return 'rgb(212,25,44)'}
+async function drawPotential(){
+  $('potnote').textContent='carregando…';await loadScore();$('potnote').textContent='';if(!$('foot').dataset.f){$('foot').dataset.f=1;ui()}
+  const inScope=scoreAll();
+  if(!potL)potL=L.layerGroup().addTo(map);potL.clearLayers();
+  const v=map.getBounds().pad(.1),z=map.getZoom();
+  if(cellsOn){
+    let vis=SC.cells.filter(c=>v.contains([c.lat,c.lng]));
+    if(z<10.25){ // agrega em hexágonos maiores
+      const g=new Map();for(const c of vis){const p=h3.cellToParent(c.id,z<8.5?6:7);const o=g.get(p)||{s:0,w:0};o.s+=c.s*Math.sqrt(c.pop+1);o.w+=Math.sqrt(c.pop+1);g.set(p,o)}
+      for(const[id,o]of g){const sc=o.s/o.w;L.polygon(h3.cellToBoundary(id),{stroke:false,fillColor:ramp(sc/100),fillOpacity:.5,interactive:false}).addTo(potL)}
+    }else for(const c of vis){
+      L.polygon(h3.cellToBoundary(c.id),{color:ramp(c.s/100),weight:.6,opacity:.9,fillColor:ramp(c.s/100),fillOpacity:z>=14?.26:.46})
+        .on('click',e=>{if(picking)return;L.DomEvent.stopPropagation(e);openCell(c)}).addTo(potL)}
+  }
+  $('scopenote').textContent=scope==='v'?`Notas relativas às ${inScope.length.toLocaleString('pt-BR')} células habitadas visíveis. Mova ou aproxime o mapa (ou busque uma cidade) para comparar outra região.`:`Notas relativas a todas as ${SC.cells.length.toLocaleString('pt-BR')} células habitadas de SP e do Rio.`;
+  hotList(inScope);weightsUI();
+}
+function bairro(c){let b='',bd=2.2;for(const[nm,la,lo,r]of B.labels){if(r<2)continue;const d=kmBetween(c,{lat:la,lng:lo});if(d<bd){bd=d;b=nm}}b=b.replace(/\s*\(.*?\)/g,'');return b&&b!==c.mun?`${b} · ${c.mun}`:c.mun}
+function openCell(c){
+  const rows=[['pop','População (3 km)',c.pop3.toLocaleString('pt-BR')+' hab'],['renda','Renda média (3 km)','R$ '+c.renda3.toLocaleString('pt-BR')],['dens','Densidade',Math.round(c.dens).toLocaleString('pt-BR')+' hab/km²'],['rest','Restaurantes (~1 km)',fmt(c.rest1,0)+' pontos'],['conc','Concorrência poke (3 km)',c.nconc+(c.nconc===1?' loja':' lojas')],['canib','Let\'s Poke mais próxima',fmt(c.dlp)+' km · '+c.nlp]];
+  L.popup({maxWidth:320}).setLatLng([c.lat,c.lng]).setContent(`<div class="fic"><h3>${esc(bairro(c))}</h3><span class="big2" style="color:${ramp(c.s/100)}">${c.s}</span> <span style="color:#8a8074">/ 100</span><table>${rows.map(([k,l,v])=>`<tr><td>${l}<span class="bar2" style="width:${Math.round(c.g[k]*100)}%;background:${ramp(c.g[k])}"></span></td><td style="text-align:right">${v}</td></tr>`).join('')}</table><button data-cand="${c.id}">+ Lojas candidatas</button></div>`).openOn(map);
+  setTimeout(()=>{const b=document.querySelector(`[data-cand="${c.id}"]`);if(b)b.onclick=()=>{addCand(c.lat,c.lng,`${bairro(c).split(' · ')[0]} · ${c.s}`);map.closePopup()}},0);
+}
+function hotList(cs){
+  const sorted=[...cs].filter(c=>c.pop>=300).sort((a,b)=>b.s-a.s),pick=[];
+  for(const c of sorted){if(pick.every(p=>kmBetween(p,c)>2.5))pick.push(c);if(pick.length>=10)break}
+  $('hotnote').textContent=pick.length?'toque para ver':'';
+  $('hot').innerHTML=pick.map((c,i)=>`<button data-h="${i}"><span class="sc" style="background:${ramp(c.s/100)}">${c.s}</span><span>${esc(bairro(c))}<small>${c.pop3.toLocaleString('pt-BR')} hab · R$ ${c.renda3.toLocaleString('pt-BR')} · ${c.nconc} poke</small></span><em>ver</em></button>`).join('')||'<p class="note">Nenhuma célula habitada nesta área.</p>';
+  $('hot').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;const c=pick[+b.dataset.h];map.flyTo([c.lat,c.lng],14,{duration:.7});setTimeout(()=>openCell(c),800)};
+}
+function weightsUI(){if($('weights').dataset.ok)return;$('weights').dataset.ok=1;
+  $('weights').innerHTML=Object.keys(WDEF).map(k=>`<label class="wt"><span>${WLAB[k][0]}<i>${WLAB[k][1]}</i></span><input type="range" min="0" max="40" step="1" value="${W[k]}" data-w="${k}"><b id="wv-${k}">${W[k]}</b></label>`).join('');
+  let t;$('weights').oninput=e=>{const k=e.target.dataset.w;if(!k)return;W[k]=+e.target.value;$('wv-'+k).textContent=W[k];try{localStorage.setItem('lp-w',JSON.stringify(W))}catch(_){};clearTimeout(t);t=setTimeout(()=>drawPotential(),120)};
+}
+
 /* ---------- busca ---------- */
 let hits=[],hi=0;
 const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -540,6 +645,12 @@ function play(){
 function bind(){
   $('v-c').onclick=()=>{st.view='c';save();ui();draw(true)};
   $('v-s').onclick=()=>{st.view='s';save();ui();draw(true)};
+  $('v-p').onclick=()=>{if(timer)stop();st.view='p';st.kind='d';save();ui();draw(true)};
+  $('sc-v').onclick=()=>{scope='v';$('sc-v').setAttribute('aria-pressed',true);$('sc-a').setAttribute('aria-pressed',false);drawPotential()};
+  $('sc-a').onclick=()=>{scope='a';$('sc-a').setAttribute('aria-pressed',true);$('sc-v').setAttribute('aria-pressed',false);drawPotential()};
+  $('wreset').onclick=()=>{W={...WDEF};try{localStorage.removeItem('lp-w')}catch(_){};$('weights').dataset.ok='';drawPotential()};
+  $('c-cells').onchange=e=>{cellsOn=e.target.checked;drawPotential()};
+  let mt;map.on('moveend',()=>{if(st.view==='p'){clearTimeout(mt);mt=setTimeout(drawPotential,150)}});
   $('store').onchange=e=>{st.store=+e.target.value;save();ui();draw(true)};
   $('m-d').onclick=()=>{st.kind='d';save();ui();draw(false)};
   $('m-t').onclick=()=>{if(timer)stop();st.kind='t';if(st.view==='s')st.sm.add('public_transport');save();ui();draw(false)};
@@ -587,6 +698,7 @@ async function boot(){
   if(CFG.live){try{await loadLibs();L.maplibreGL({style:'https://tiles.openfreemap.org/styles/positron',interactive:false}).addTo(map);liveBase=true}catch(e){liveBase=false}}
   if(!liveBase)bgInit();
   $('foot').textContent=`Alcance pelas ruas calculado com a API TravelTime, saída na ${B.departure}. Lojas Let's Poke: 1 a 15 km a pé, de bike e de carro, e 10 a 30 min nos quatro modos. Concorrentes: alcance de carro até 8 km; acima disso, linha reta. ${B.comp.length} lojas de poke concorrentes levantadas no Google Maps num raio de 15 km das Let's Poke (pode faltar alguma). “Carro / moto” usa a malha de carro, a melhor aproximação para entregas. Vila Mariana (em obra) não entra.`;
+  window.FOOT=$('foot').textContent;
   $('load').remove();
   loadJS('https://cdn.jsdelivr.net/npm/@turf/turf@7.1.0/turf.min.js').then(()=>draw(false)).catch(()=>{});
   await draw(false);
