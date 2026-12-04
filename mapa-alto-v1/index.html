@@ -438,7 +438,7 @@ function drawCands(D){
 }
 async function geocode(q){
   try{const v=map.getBounds().pad(.5);const u='https://nominatim.openstreetmap.org/search?'+new URLSearchParams({format:'jsonv2',q,countrycodes:'br',limit:'8','accept-language':'pt-BR',viewbox:[v.getWest(),v.getNorth(),v.getEast(),v.getSouth()].join(','),bounded:'0',addressdetails:'0'});
-    const r=await fetch(u);if(!r.ok)throw 0;const j=await r.json();if(j.length)return {results:j.map(x=>({label:x.display_name.replace(/, Região [^,]+/g,'').replace(/, Brasil$/,''),lat:+x.lat,lng:+x.lon}))}}catch(e){}
+    const r=await fetch(u);if(!r.ok)throw 0;const j=await r.json();if(j.length){const seen=new Set();return {results:j.map(x=>({label:x.display_name.replace(/, Região [^,]+/g,'').replace(/, Brasil$/,'').replace(/, \d{5}-\d{3}/,''),lat:+x.lat,lng:+x.lon})).filter(x=>!seen.has(x.label)&&seen.add(x.label))}}}catch(e){}
   return api({op:'geo',q});
 }
 function addCand(lat,lng,name){cands.push({lat,lng,name:name||`Candidata ${cands.length+1}`});saveC();draw(false)}
