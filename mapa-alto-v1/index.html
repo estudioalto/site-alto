@@ -65,7 +65,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   .res{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0002;z-index:1001;max-height:320px;overflow:auto;display:none}
   .res button{display:flex;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:9px 12px;gap:10px;align-items:center;cursor:pointer;font-size:14px;min-height:40px}
   .res button:hover,.res button.on{background:var(--chip)}
-  .res small{color:var(--mute);margin-left:auto;white-space:nowrap}
+  .res small{color:var(--mute);margin-left:auto;white-space:nowrap;flex:none}.res button{align-items:flex-start;line-height:1.35}.res .dot{margin-top:5px}
   .res .dot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
   </style>
   <div class="grp search">
@@ -449,7 +449,7 @@ function search(){
   hi=0;$('res').innerHTML=hits.length?hits.map((h,i)=>`<button role="option" data-i="${i}" class="${i?'':'on'}"><span class="dot" style="--c:${h.c}"></span>${esc(h.t)}<small>${h.sub}</small></button>`).join(''):'<button disabled>Nada encontrado no mapa</button>';
   $('res').style.display='block';
   if(API()&&q.length>=4){clearTimeout(search.t);const qq=$('q').value.trim();search.t=setTimeout(async()=>{try{const j=await api({op:'geo',q:qq});if($('q').value.trim()!==qq)return;
-    const ad=j.results.map(x=>({t:x.label,sub:'endereço · + candidata',c:'#FA6600',lat:x.lat,lng:x.lng,addr:true}));hits=hits.filter(h=>!h.addr).concat(ad).slice(0,14);
+    const ctr=map.getCenter(),clean=t=>t.replace(/, (Southeast|South|Northeast|North|Central-West) Region/,'').replace(/, Brazil$/,'').replace(/, \d{5}-\d{3}/,'');const ad=j.results.map(x=>({t:clean(x.label),sub:'endereço',c:'#FA6600',lat:x.lat,lng:x.lng,addr:true,d:kmBetween(ctr,x)})).sort((a,b)=>a.d-b.d);hits=hits.filter(h=>!h.addr).concat(ad).slice(0,14);
     $('res').innerHTML=hits.map((h,i)=>`<button role="option" data-i="${i}" class="${i===hi?'on':''}"><span class="dot" style="--c:${h.c}"></span>${esc(h.t)}<small>${h.sub}</small></button>`).join('');$('res').style.display='block'}catch(e){}},450)}
 }
 function go(h){if(!h)return;$('res').style.display='none';$('q').value=h.t;
