@@ -133,6 +133,7 @@ textarea.ed[readonly],input.ed[readonly]{border-color:transparent;background:non
 .tag.outra{border-style:dashed}
 .tag.resp{display:inline-flex;align-items:center;gap:4px;color:var(--tinta);background:var(--a12);border-color:color-mix(in srgb,var(--alto) 35%,var(--fio))}
 .tag.resp svg{width:13px;height:13px}
+.tag.cri b{font-weight:700;color:var(--alto)}
 .tag.cri{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--tinta);border-style:dashed;padding:2px 9px}
 .tags{display:flex;flex-wrap:wrap;gap:4px;margin:0 8px 2px}.tag{font-size:13px;color:var(--suave);border:1px solid var(--fio);border-radius:999px;padding:1px 10px}
 .fbtn{grid-area:fotos;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:1px solid var(--fio);background:var(--card);border-radius:8px;color:var(--suave);font-variant-numeric:tabular-nums;font-size:14px}
@@ -458,7 +459,7 @@ function rowHTML(p,gid){
  const ro=S.canWrite?'':' readonly',n=(p.fotos||[]).length,aberto=S.fotos.has(p.id);
  return `<div class="row${p.concluida?' done':''}" data-id="${esc(p.id)}">
  <label class="ck" title="${p.concluida?'Reabrir pendência':'Marcar como concluída'}"><input type="checkbox" data-act="ck"${p.concluida?' checked':''}${S.canWrite?'':' disabled'} aria-label="Concluída"><span></span></label>
- <div class="dcol"><span class="tags"><span class="tag cri" title="Quem criou a pendência">por ${esc(criOf(p))}</span>${respOf(p)?`<span class="tag resp"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>${esc(respOf(p))}</span>`:''}${S.vis!=='amb'?`<span class="tag">${esc(ambOf(p))}</span>`:''}${dsOf(p).filter(d=>S.vis!=='disc'||d!==gid).map(d=>`<span class="tag${S.vis==='disc'?' outra':''}">${S.vis==='disc'?'também em ':''}${esc(discNome(d))}</span>`).join('')}</span><textarea class="ed desc" data-f="descricao" rows="1" placeholder="Descreva a pendência"${ro} aria-label="Pendência">${esc(p.descricao)}</textarea></div>
+ <div class="dcol"><span class="tags"><span class="tag cri" title="Quem criou a pendência">criado por <b>${esc(criOf(p))}</b></span>${respOf(p)?`<span class="tag resp"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>${esc(respOf(p))}</span>`:''}${S.vis!=='amb'?`<span class="tag">${esc(ambOf(p))}</span>`:''}${dsOf(p).filter(d=>S.vis!=='disc'||d!==gid).map(d=>`<span class="tag${S.vis==='disc'?' outra':''}">${S.vis==='disc'?'também em ':''}${esc(discNome(d))}</span>`).join('')}</span><textarea class="ed desc" data-f="descricao" rows="1" placeholder="Descreva a pendência"${ro} aria-label="Pendência">${esc(p.descricao)}</textarea></div>
  <button class="fbtn${n?' tem':''}" data-act="fotos" aria-expanded="${aberto}" aria-label="Fotos (${n})">${IC.cam}<span>${n}</span></button>
  <div class="dt"><input class="ed" data-f="data" value="${esc(toBR(p.data))}" placeholder="DD/MM/AAAA" inputmode="numeric" maxlength="10"${ro} aria-label="Data"><button class="ico" data-act="cal" aria-label="Escolher no calendário"${S.canWrite?'':' hidden'}>${IC.cal}</button><input type="date" class="hid" data-act="dpick" tabindex="-1" aria-hidden="true" value="${esc(p.data||'')}"></div>
  <textarea class="ed com" data-f="comentario" rows="1" placeholder="${S.canWrite?'Adicionar comentário':'Sem comentários'}"${ro} aria-label="Comentários">${esc(p.comentario)}</textarea>
@@ -831,6 +832,9 @@ $('#tog').onclick=()=>{const all=S.keys.every(k=>S.open.has(k));S.keys.forEach(k
 
 /* conexão: base de dados no Google da alto (Apps Script) */
 const API_URL='https://script.google.com/macros/s/AKfycbwHC25GXfc_qYoo6vh3fvF3lDZo6M9ezZmoM8WinqPeZdQbsPckP60-fz__sx2vY-HN/exec';
+const VERSAO='2026-12-07b';
+async function checaVersao(){try{const t=await (await fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const VERSAO='([^']+)'/);if(m&&m[1]!==VERSAO&&ov.hidden&&ed.hidden&&!S.pending)location.reload()}catch(e){}}
+setTimeout(checaVersao,3000);setInterval(checaVersao,5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checaVersao()});
 let SENHA='';try{SENHA=localStorage.getItem('rge-senha')||''}catch(e){}
 try{S.nome=localStorage.getItem('rge-nome')||''}catch(e){}
 async function api(o){
