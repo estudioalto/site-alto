@@ -833,7 +833,7 @@ $('#tog').onclick=()=>{const all=S.keys.every(k=>S.open.has(k));S.keys.forEach(k
 /* conexão: base de dados no Google da alto (Apps Script) */
 const API_URL='https://script.google.com/macros/s/AKfycbwHC25GXfc_qYoo6vh3fvF3lDZo6M9ezZmoM8WinqPeZdQbsPckP60-fz__sx2vY-HN/exec';
 const VERSAO='2026-12-07b';
-async function checaVersao(){try{const t=await (await fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const VERSAO='([^']+)'/);if(m&&m[1]!==VERSAO&&ov.hidden&&ed.hidden&&!S.pending)location.reload()}catch(e){}}
+async function checaVersao(){try{const t=await (await fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const VERSAO='([^']+)'/);let ult=0;try{ult=+sessionStorage.getItem('rge-rl')||0}catch(x){}if(m&&m[1]>VERSAO&&Date.now()-ult>600000&&ov.hidden&&ed.hidden&&!S.pending){try{sessionStorage.setItem('rge-rl',Date.now())}catch(x){}location.reload()}}catch(e){}}
 setTimeout(checaVersao,3000);setInterval(checaVersao,5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checaVersao()});
 let SENHA='';try{SENHA=localStorage.getItem('rge-senha')||''}catch(e){}
 try{S.nome=localStorage.getItem('rge-nome')||''}catch(e){}
