@@ -133,6 +133,7 @@ textarea.ed[readonly],input.ed[readonly]{border-color:transparent;background:non
 .tag.outra{border-style:dashed}
 .tag.resp{display:inline-flex;align-items:center;gap:4px;color:var(--tinta);background:var(--a12);border-color:color-mix(in srgb,var(--alto) 35%,var(--fio))}
 .tag.resp svg{width:13px;height:13px}
+.tag.cri{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--tinta);border-style:dashed;padding:2px 9px}
 .tags{display:flex;flex-wrap:wrap;gap:4px;margin:0 8px 2px}.tag{font-size:13px;color:var(--suave);border:1px solid var(--fio);border-radius:999px;padding:1px 10px}
 .fbtn{grid-area:fotos;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:1px solid var(--fio);background:var(--card);border-radius:8px;color:var(--suave);font-variant-numeric:tabular-nums;font-size:14px}
 .fbtn.tem{color:var(--tinta);border-color:var(--fio2)}
@@ -373,6 +374,8 @@ const ambs=()=>{const m=new Map();for(const p of S.pend.slice().sort((a,b)=>(a.c
 const dsOf=p=>{const a=Array.isArray(p.disciplinas)&&p.disciplinas.length?p.disciplinas:[p.disciplina];return[...new Set(a.filter(Boolean))]};
 const dsNomes=p=>dsOf(p).map(discNome).join(' · ');
 const respOf=p=>String(p.responsavel||'').trim();
+const criOf=p=>String(p.criador||'').trim()||'ALTO';
+const cris=()=>{const m=new Map([['alto','ALTO']]);for(const p of S.pend){const r=criOf(p);if(!m.has(norm(r)))m.set(norm(r),r)}return[...m.values()].sort((a,b)=>a.localeCompare(b,'pt-BR'))};
 const resps=()=>{const m=new Map();for(const p of S.pend){const r=respOf(p);if(r&&!m.has(norm(r)))m.set(norm(r),r)}return[...m.values()].sort((a,b)=>a.localeCompare(b,'pt-BR'))};
 const discs=()=>S.disc.slice().sort((a,b)=>(a.ordem??999)-(b.ordem??999)||String(a.nome).localeCompare(b.nome));
 const editing=()=>{const a=document.activeElement;return a&&a.closest&&a.closest('#list')&&a.matches('textarea,input[data-f]')};
@@ -438,7 +441,7 @@ function visivel(p){
  if(S.filtro==='concluidas'&&!p.concluida)return false;
  if(S.resp==='__sem'&&respOf(p))return false;
  if(S.resp&&S.resp!=='__sem'&&norm(respOf(p))!==S.resp)return false;
- if(S.q){const t=norm(S.q);if(!(norm(p.descricao).includes(t)||norm(p.comentario).includes(t)||norm(dsNomes(p)).includes(t)||norm(p.ambiente).includes(t)||norm(respOf(p)).includes(t)||toBR(p.data).includes(S.q.trim())))return false}
+ if(S.q){const t=norm(S.q);if(!(norm(p.descricao).includes(t)||norm(p.comentario).includes(t)||norm(dsNomes(p)).includes(t)||norm(p.ambiente).includes(t)||norm(respOf(p)).includes(t)||norm(criOf(p)).includes(t)||toBR(p.data).includes(S.q.trim())))return false}
  return true;
 }
 
@@ -455,7 +458,7 @@ function rowHTML(p,gid){
  const ro=S.canWrite?'':' readonly',n=(p.fotos||[]).length,aberto=S.fotos.has(p.id);
  return `<div class="row${p.concluida?' done':''}" data-id="${esc(p.id)}">
  <label class="ck" title="${p.concluida?'Reabrir pendência':'Marcar como concluída'}"><input type="checkbox" data-act="ck"${p.concluida?' checked':''}${S.canWrite?'':' disabled'} aria-label="Concluída"><span></span></label>
- <div class="dcol"><span class="tags">${respOf(p)?`<span class="tag resp"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>${esc(respOf(p))}</span>`:''}${S.vis!=='amb'?`<span class="tag">${esc(ambOf(p))}</span>`:''}${dsOf(p).filter(d=>S.vis!=='disc'||d!==gid).map(d=>`<span class="tag${S.vis==='disc'?' outra':''}">${S.vis==='disc'?'também em ':''}${esc(discNome(d))}</span>`).join('')}</span><textarea class="ed desc" data-f="descricao" rows="1" placeholder="Descreva a pendência"${ro} aria-label="Pendência">${esc(p.descricao)}</textarea></div>
+ <div class="dcol"><span class="tags"><span class="tag cri" title="Quem criou a pendência">por ${esc(criOf(p))}</span>${respOf(p)?`<span class="tag resp"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>${esc(respOf(p))}</span>`:''}${S.vis!=='amb'?`<span class="tag">${esc(ambOf(p))}</span>`:''}${dsOf(p).filter(d=>S.vis!=='disc'||d!==gid).map(d=>`<span class="tag${S.vis==='disc'?' outra':''}">${S.vis==='disc'?'também em ':''}${esc(discNome(d))}</span>`).join('')}</span><textarea class="ed desc" data-f="descricao" rows="1" placeholder="Descreva a pendência"${ro} aria-label="Pendência">${esc(p.descricao)}</textarea></div>
  <button class="fbtn${n?' tem':''}" data-act="fotos" aria-expanded="${aberto}" aria-label="Fotos (${n})">${IC.cam}<span>${n}</span></button>
  <div class="dt"><input class="ed" data-f="data" value="${esc(toBR(p.data))}" placeholder="DD/MM/AAAA" inputmode="numeric" maxlength="10"${ro} aria-label="Data"><button class="ico" data-act="cal" aria-label="Escolher no calendário"${S.canWrite?'':' hidden'}>${IC.cal}</button><input type="date" class="hid" data-act="dpick" tabindex="-1" aria-hidden="true" value="${esc(p.data||'')}"></div>
  <textarea class="ed com" data-f="comentario" rows="1" placeholder="${S.canWrite?'Adicionar comentário':'Sem comentários'}"${ro} aria-label="Comentários">${esc(p.comentario)}</textarea>
@@ -544,6 +547,7 @@ function novaPendencia(discId,amb){
  modal(`<h2>Nova pendência</h2><form id="fn" novalidate>
  <div class="fld"><span>Ambiente</span>${ambCombo('name="amb" aria-label="Ambiente"',amb,'Escolha na lista ou digite um novo')}</div>
  <div class="fld" id="fresp-n"><span>Responsável</span>${ambCombo('name="resp" aria-label="Responsável"',S.resp&&S.resp!=='__sem'?(resps().find(r=>norm(r)===S.resp)||''):'','Quem vai resolver (escolha ou digite)','Ver responsáveis')}</div>
+ <div class="fld" id="fcri-n"><span>Criado por</span>${ambCombo('name="cri" aria-label="Criado por"',S.nome||'','Seu nome (ex.: ALTO, LEONARDO, EDUARDO)','Ver nomes')}</div>
  <div class="fld"><span>Disciplinas <small>(marque uma ou mais)</small></span>${discChips(discId?[discId]:[])}</div>
  <label class="fld"><span>Descrição da pendência</span><textarea name="desc" required placeholder="Ex.: o que precisa ser resolvido, e onde"></textarea></label>
  <label class="fld"><span>Data</span><span class="drow"><input name="data" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" value="${toBR(hojeISO())}"><button type="button" class="btn" id="fcal" aria-label="Calendário">${IC.cal}</button><input type="date" class="hid" id="fdp" tabindex="-1" aria-hidden="true"></span></label>
@@ -551,7 +555,7 @@ function novaPendencia(discId,amb){
  <label class="fld"><span>Comentários</span><textarea name="com" placeholder="Observações, orientações, responsáveis…"></textarea></label>
  <p class="err" id="ferr" hidden></p>
  <div class="foot"><button type="button" class="btn" id="fcan">Cancelar</button><button class="btn prim" id="fok">Salvar pendência</button></div></form>`);
- const f=$('#fn');ligaChips();ligaCombo();ligaCombo(null,$('#fresp-n .combo'),resps,'Nenhum responsável cadastrado ainda. Digite um nome.');box.querySelector('[name=desc]').focus();
+ const f=$('#fn');ligaChips();ligaCombo();ligaCombo(null,$('#fresp-n .combo'),resps,'Nenhum responsável cadastrado ainda. Digite um nome.');ligaCombo(null,$('#fcri-n .combo'),cris,'Digite seu nome.');box.querySelector('[name=desc]').focus();
  f.data.addEventListener('input',e=>e.target.value=mask(e.target.value));
  $('#fcal').onclick=()=>{const p=$('#fdp');p.value=toISO(f.data.value)||hojeISO();try{p.showPicker()}catch(e){p.click()}};
  $('#fdp').onchange=e=>{f.data.value=toBR(e.target.value)};
@@ -563,13 +567,15 @@ function novaPendencia(discId,amb){
   if(!desc){er.textContent='Descreva a pendência.';er.hidden=false;return f.desc.focus()}
   const ds=chipsSel();if(!ds.length){er.textContent='Marque pelo menos uma disciplina.';er.hidden=false;return}
   const iso=dt?toISO(dt):'';if(iso===null){er.textContent='Data inválida. Use DD/MM/AAAA.';er.hidden=false;return f.data.focus()}
+  const cri=f.cri.value.trim();if(!cri){er.textContent='Diga quem está criando a pendência.';er.hidden=false;return f.cri.focus()}
+  if(norm(cri)!==norm(S.nome||'')){S.nome=cri;try{localStorage.setItem('rge-nome',cri)}catch(x){}}
   const ok=$('#fok');ok.disabled=true;
   try{
    let fotos=[];const fl=f.fotos?[...f.fotos.files]:[];
    if(fl.length)fotos=await envia(fl,(i,n)=>ok.textContent=`Enviando foto ${i} de ${n}…`);
    ok.textContent='Salvando…';
    const ref=S.db.collection('pendencias').doc(),now=Date.now(),d=ds[0];
-   const okW=await write('pendencias/'+ref.id,()=>ref.set({disciplina:d,disciplinas:ds,ambiente:f.amb.value.trim(),responsavel:f.resp.value.trim(),descricao:desc,data:iso,comentario:f.com.value.trim(),concluida:false,fotos,criadoEm:now,atualizadoEm:now,por:S.uid||''}));
+   const okW=await write('pendencias/'+ref.id,()=>ref.set({disciplina:d,disciplinas:ds,ambiente:f.amb.value.trim(),responsavel:f.resp.value.trim(),criador:cri,descricao:desc,data:iso,comentario:f.com.value.trim(),concluida:false,fotos,criadoEm:now,atualizadoEm:now,por:S.uid||''}));
    if(!okW){ok.disabled=false;ok.textContent='Salvar pendência';er.textContent='A pendência não foi salva. Verifique a conexão e tente de novo.';er.hidden=false;return}
    ds.forEach(x=>S.open.add(x));if(f.amb.value.trim())S.open.add(ambKey(f.amb.value.trim()));saveOpen();fecha();toast('Pendência adicionada.');
   }catch(err){ok.disabled=false;ok.textContent='Salvar pendência';er.textContent=err&&err.heic?`Não foi possível converter a foto “${err.foto}” (formato HEIC do iPhone). Exporte como JPG ou salve sem a foto.`:err&&err.foto?`Não foi possível enviar a foto “${err.foto}”${err.code?' ('+err.code+')':''}. Tente de novo ou salve sem a foto.`:'Não foi possível salvar. Tente de novo.';er.hidden=false}
@@ -594,13 +600,16 @@ function menuPend(p){
  modal(`<h2>Pendência</h2><p style="margin:-6px 0 16px;color:var(--corpo)">${esc(p.descricao||'Sem descrição')}</p>
  <div class="fld"><span>Ambiente</span>${ambCombo('id="am" aria-label="Ambiente"',p.ambiente,'Escolha na lista ou digite um novo')}</div>
  <div class="fld" id="mresp"><span>Responsável</span>${ambCombo('id="rp" aria-label="Responsável"',respOf(p),'Quem vai resolver (escolha ou digite)','Ver responsáveis')}</div>
+ <div class="fld" id="mcri"><span>Criado por</span>${ambCombo('id="cr" aria-label="Criado por"',criOf(p),'Quem criou a pendência','Ver nomes')}</div>
  <div class="fld"><span>Disciplinas <small>(marque uma ou mais)</small></span>${discChips(dsOf(p))}</div>
  <div class="foot"><button class="btn dang esq" id="px">Excluir pendência</button><button class="btn" id="pc">Fechar</button></div>`);
  const salvaAmb=()=>{const a=$('#am').value.trim();if(a!==String(p.ambiente||'').trim()){upd(p.id,{ambiente:a});if(a)S.open.add(ambKey(a));saveOpen();toast(a?'Ambiente: '+a+'.':'Ambiente removido.')}};
  $('#am').onchange=salvaAmb;ligaCombo(()=>salvaAmb());
  const salvaResp=()=>{const r=$('#rp').value.trim();if(r!==respOf(p)){upd(p.id,{responsavel:r});p={...p,responsavel:r};toast(r?'Responsável: '+r+'.':'Responsável removido.')}};
  $('#rp').onchange=salvaResp;ligaCombo(()=>salvaResp(),$('#mresp .combo'),resps,'Nenhum responsável cadastrado ainda. Digite um nome.');
- $('#pc').onclick=()=>{salvaAmb();salvaResp();fecha()};
+ const salvaCri=()=>{const r=$('#cr').value.trim();if(r&&r!==criOf(p)){upd(p.id,{criador:r});p={...p,criador:r};toast('Criado por: '+r+'.')}};
+ $('#cr').onchange=salvaCri;ligaCombo(()=>salvaCri(),$('#mcri .combo'),cris,'Digite um nome.');
+ $('#pc').onclick=()=>{salvaAmb();salvaResp();salvaCri();fecha()};
  ligaChips(b=>{const ds=chipsSel();if(!ds.length){b.setAttribute('aria-pressed','true');return toast('A pendência precisa de pelo menos uma disciplina.')}upd(p.id,{disciplina:ds[0],disciplinas:ds});ds.forEach(x=>S.open.add(x));saveOpen();toast('Disciplinas: '+ds.map(discNome).join(', ')+'.')});
  $('#px').onclick=async()=>{
   if(!await confirma('Excluir pendência','A pendência e suas fotos serão removidas para todos. Isso não pode ser desfeito.','Excluir'))return;
@@ -823,6 +832,7 @@ $('#tog').onclick=()=>{const all=S.keys.every(k=>S.open.has(k));S.keys.forEach(k
 /* conexão: base de dados no Google da alto (Apps Script) */
 const API_URL='https://script.google.com/macros/s/AKfycbwHC25GXfc_qYoo6vh3fvF3lDZo6M9ezZmoM8WinqPeZdQbsPckP60-fz__sx2vY-HN/exec';
 let SENHA='';try{SENHA=localStorage.getItem('rge-senha')||''}catch(e){}
+try{S.nome=localStorage.getItem('rge-nome')||''}catch(e){}
 async function api(o){
  let r;try{r=await fetch(API_URL,{method:'POST',body:JSON.stringify(o),redirect:'follow'})}catch(e){throw{code:'unavailable'}}
  if(!r.ok)throw{code:'unavailable'};let j;try{j=await r.json()}catch(e){throw{code:'unavailable'}}
@@ -859,13 +869,20 @@ const assetsApi={
   const j=await api({op:'upload',senha:SENHA,b64,tipo:b.type||'image/jpeg',nome:'rge-'+Date.now()+'.jpg'});return{id:j.id,url:'https://lh3.googleusercontent.com/d/'+j.id+'=w2000'}},
  async delete(id){await api({op:'delfoto',senha:SENHA,id})}
 };
+function pedeNome(){
+ modal(`<h2>Quem é você?</h2><form id="fnm"><p style="margin:-6px 0 14px;color:var(--corpo)">Seu nome aparece nas pendências que você criar.</p>
+ <label class="fld"><span>Seu nome</span><input name="n" placeholder="Ex.: ALTO, LEONARDO, EDUARDO" required></label>
+ <div class="foot"><button class="btn prim">Salvar</button></div></form>`);
+ $('#fnm').onsubmit=e=>{e.preventDefault();const n=e.target.n.value.trim();if(!n)return;S.nome=n;try{localStorage.setItem('rge-nome',n)}catch(x){}const ac=$('#acesso');ac.textContent='Editando como '+n+' · sair';fecha();toast('Olá, '+n+'.')};
+}
 function telaSenha(){
  modal(`<h2>Entrar para editar</h2><form id="fs"><p style="margin:-6px 0 14px;color:var(--corpo)">Digite a senha da obra que a equipe da alto passou para você.</p>
+ <label class="fld"><span>Seu nome</span><input name="n" autocomplete="name" placeholder="Ex.: ALTO, LEONARDO, EDUARDO" value="${esc(S.nome||'')}" required></label>
  <label class="fld"><span>Senha</span><input name="s" type="password" autocomplete="current-password" required></label><p class="err" id="serr" hidden></p>
  <div class="foot"><button type="button" class="btn" id="sc">Cancelar</button><button class="btn prim" id="sok">Entrar</button></div></form>`);
  $('#sc').onclick=fecha;
- $('#fs').onsubmit=async e=>{e.preventDefault();const s=e.target.s.value.trim(),er=$('#serr');if(!s)return;$('#sok').disabled=true;
-  try{await api({op:'check',senha:s});try{localStorage.setItem('rge-senha',s)}catch(x){}location.reload()}
+ $('#fs').onsubmit=async e=>{e.preventDefault();const s=e.target.s.value.trim(),n=e.target.n.value.trim(),er=$('#serr');if(!n){er.textContent='Diga seu nome: ele aparece nas pendências que você criar.';er.hidden=false;return e.target.n.focus()}if(!s)return;$('#sok').disabled=true;
+  try{await api({op:'check',senha:s});try{localStorage.setItem('rge-senha',s);localStorage.setItem('rge-nome',n)}catch(x){}location.reload()}
   catch(x){$('#sok').disabled=false;er.textContent=x&&x.code==='unavailable'?'Sem conexão. Tente de novo.':'Senha incorreta.';er.hidden=false}};
 }
 (async()=>{
@@ -873,7 +890,8 @@ function telaSenha(){
  S.canWrite=false;S.assets=null;
  if(SENHA){try{await api({op:'check',senha:SENHA});S.canWrite=true;S.assets=assetsApi}catch(e){if(e&&e.code==='negado'){SENHA='';try{localStorage.removeItem('rge-senha')}catch(x){}}else{S.canWrite=true;S.assets=assetsApi}}}
  const ac=$('#acesso');ac.hidden=false;
- if(S.canWrite){ac.textContent='Editando · sair';ac.classList.add('ed');ac.onclick=()=>{try{localStorage.removeItem('rge-senha')}catch(e){}location.reload()}}
+ if(S.canWrite&&!S.nome)setTimeout(pedeNome,600);
+ if(S.canWrite){ac.textContent=S.nome?'Editando como '+S.nome+' · sair':'Editando · sair';ac.classList.add('ed');ac.onclick=()=>{try{localStorage.removeItem('rge-senha')}catch(e){}location.reload()}}
  else{ac.textContent='Entrar para editar';ac.onclick=telaSenha;document.querySelectorAll('[data-novo]').forEach(b=>b.hidden=true)}
  const db=mkDb();S.db=db;
  const done=()=>{if(S.okD&&S.okP){clearTimeout(tm);if(!S.pending)setSync('','Sincronizado')}render()};
