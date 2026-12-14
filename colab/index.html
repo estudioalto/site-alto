@@ -672,6 +672,7 @@ function render(){
 // href = cópia hospedada aqui no site (pasta ferramentas/); claude = original no claude.ai (salva dados, Notion, IA)
 const CL = id => 'https://claude.ai/artifact/' + id;
 const FERR = [
+  {g:'equipe', t:'Ata de obra', d:'Registro da visita no celular: pontos com fotos e encaminhamento. O botão Salvar arquiva tudo no Notion, com o PDF.', site:'/colab/ata/', tag:'obra'},
   {g:'equipe', t:'Gerador de fundos', d:'Capas e fundos de grupo no padrão alto, em PNG ou animados em MP4.', f:'capas', claude:CL('Xh4k52avy6fkUrp7K67Tox'), tag:'ferramenta'},
   {g:'equipe', t:'barco · fornecedores', d:'Fornecedores indicados no grupo de arquitetos de Jundiaí, com busca por categoria.', f:'barco', claude:CL('9JyePw8iHCL5c99yMKioPx'), tag:'ferramenta'},
   {g:'equipe', t:'Design System alto', d:'Cores, Glora, logos, componentes e regras para papelaria, pranchas e redes.', claude:CL('FkrFHtC5BwsDFgWfpmFShs'), tag:'referência'},
@@ -715,7 +716,7 @@ const ferrCard = f => `<article class="fcard" data-g="${f.g}">
   <div class="fk"><span>${esc(f.tag)}</span>${f.g !== 'equipe' ? `<span class="fl-lock">🔒 ${GRP[f.g].k}</span>` : ''}</div>
   <h3>${esc(f.t)}</h3><p>${esc(f.d)}</p>
   ${f.nota ? `<p class="fnota">${esc(f.nota)}</p>` : ''}
-  <div class="fact">${f.f ? `<button class="btn" type="button" data-ferr="${f.f}">Abrir</button><a class="link" href="${f.claude}" target="_blank" rel="noopener">versão no Claude ↗</a>` : `<a class="btn" href="${f.claude}" target="_blank" rel="noopener">Abrir no Claude ↗</a>`}</div></article>`;
+  <div class="fact">${f.site ? `<a class="btn" href="${f.site}">Abrir</a>` : f.f ? `<button class="btn" type="button" data-ferr="${f.f}">Abrir</button><a class="link" href="${f.claude}" target="_blank" rel="noopener">versão no Claude ↗</a>` : `<a class="btn" href="${f.claude}" target="_blank" rel="noopener">Abrir no Claude ↗</a>`}</div></article>`;
 const extRow = e => `<li data-q="${esc(e[0].toLowerCase())}"><span class="en">${esc(e[0])}</span><span class="es mono">${e[2]}</span>${e[3] ? `<a class="link" href="${e[3]}" target="_blank" rel="noopener">manual</a>` : '<span></span>'}<a class="dl" href="${DRV(e[1])}" target="_blank" rel="noopener" download title="Baixar .rbz">↓ .rbz</a></li>`;
 const extCard = () => `<article class="fcard ext" data-g="equipe" id="extCard">
   <div class="fk"><span>sketchup</span><span>${EXT.length} extensões</span></div>

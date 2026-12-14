@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ata de obra</title>
+<meta name="apple-mobile-web-app-title" content="Ata de obra">
+<meta name="application-name" content="Ata de obra">
+<meta name="theme-color" content="#FF6600">
+<link rel="apple-touch-icon" sizes="180x180" href="icone-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icone-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap">
+<style>
+/* VOICE: caderno de obra da alto — direto, técnico, rápido de preencher com uma mão.
+   IDEA: a prancha/carimbo do escritório levada para o bolso.
+   PICTURE: o próprio formulário, com pontos numerados e fotos em grade.
+   COLOUR and TYPE: papel #FFFCF8, tinta #211B16, laranja alto #FF6600; Glora + Space Mono.
+   LAYOUT: uma coluna, barra fixa embaixo para "+ Ponto" e "Finalizar". */
+@font-face{font-family:Glora;src:url(fonts/Glora-400.ttf) format("truetype");font-weight:400}
+@font-face{font-family:Glora;src:url(fonts/Glora-600.ttf) format("truetype");font-weight:600}
+@font-face{font-family:Glora;src:url(fonts/Glora-700.ttf) format("truetype");font-weight:700}
+:root{color-scheme:light dark;--bg:light-dark(#FFFCF8,#211B16);--ink:light-dark(#211B16,#FFFCF8);--soft:light-dark(#3B322B,#DCD7CC);--line:light-dark(#C9BEA9,#3A352D);--sand:light-dark(#E7E0D5,#2B251F);--alto:#FF6600;--a30:rgba(255,102,0,.3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Glora,Georgia,serif;overflow-x:clip}
+.mono{font-family:"Space Mono",monospace;text-transform:uppercase;letter-spacing:.08em;font-size:11px}
+input,textarea,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:0;padding:10px 12px;min-height:44px;width:100%;outline:none}
+textarea{resize:vertical}input:focus,textarea:focus,select:focus,button:focus-visible,label:focus-within{outline:2px solid var(--alto);outline-offset:1px}
+::placeholder{color:#8A8074}
+button{font:inherit;color:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 16px 10px;border-bottom:1px solid var(--ink)}
+.top .row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.top h1{margin:6px 0 8px;font-size:26px;line-height:1.1;font-weight:700;letter-spacing:-.02em}
+.bar{height:2px;background:var(--alto)}
+main{max-width:640px;margin:0 auto;padding:16px 16px 120px;display:flex;flex-direction:column;gap:18px}
+.sec{display:flex;flex-direction:column;gap:12px}
+.sec>h2{margin:6px 0 0;padding-bottom:8px;border-bottom:1px solid var(--ink)}
+.lb{display:flex;flex-direction:column;gap:6px}.lb>span{color:var(--soft)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.hint{font-size:14px;color:var(--soft);margin:0}
+.card{border-top:1px solid var(--line);padding:14px 0;display:flex;flex-direction:column;gap:12px}
+.card .hd{display:flex;justify-content:space-between;align-items:center}
+.ib{min-width:44px;min-height:44px;border:0;background:none;display:inline-flex;align-items:center;justify-content:center;color:var(--soft)}
+.st{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.st button{min-height:44px;border-radius:999px;border:1px solid var(--line);background:transparent;font-family:"Space Mono",monospace;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.st button[aria-pressed=true]{font-weight:700;border-color:var(--ink);color:#211B16}
+.st [data-s="Pendente"][aria-pressed=true]{background:var(--a30);border-color:var(--alto)}
+.st [data-s="Não conforme"][aria-pressed=true]{background:var(--alto);border-color:var(--alto)}
+.st [data-s="Conforme"][aria-pressed=true]{background:#E7E0D5}
+.st [data-s="Resolvido"][aria-pressed=true]{background:#FFFCF8}
+.fotos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fotos figure{margin:0;position:relative;display:flex;flex-direction:column;gap:4px}
+.fotos{align-items:start}.fotos img{width:100%;height:auto;display:block;background:var(--sand)}
+.fotos .x{position:absolute;top:2px;right:2px;width:44px;height:44px;border:0;background:none;display:flex;align-items:center;justify-content:center}
+.fotos .x span{width:28px;height:28px;border-radius:999px;background:rgba(255,252,248,.92);color:#211B16;display:flex;align-items:center;justify-content:center}
+.fotos input{border:0;border-bottom:1px solid var(--line);padding:6px 0;font-size:14px;min-height:40px;background:transparent}
+.add{display:flex;gap:10px}
+.pick{flex:1;min-height:52px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--ink);border-radius:999px;position:relative;overflow:hidden;cursor:pointer}
+.pick.on{background:var(--alto);border-color:var(--alto);color:#211B16}
+.pick input{position:absolute;inset:0;opacity:0;min-height:0;cursor:pointer}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px max(16px,env(safe-area-inset-bottom))}
+.dock div{max-width:640px;margin:0 auto;display:flex;gap:10px}
+.btn{min-height:52px;border-radius:999px;border:1px solid var(--ink);background:transparent;padding:0 18px;font-family:"Space Mono",monospace;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.btn.dark{background:var(--ink);color:var(--bg);flex:1}.btn.or{background:var(--alto);border-color:var(--alto);color:#211B16}
+.btn[disabled]{opacity:.45;cursor:default}
+</style>
+<header class="top">
+  <div class="row" style="align-items:center"><span style="display:flex;align-items:center;gap:10px"><img src="logo-alto.png" alt="alto" width="47" height="26" style="display:block;height:26px;width:auto"><span class="mono" style="font-weight:700">Ata de visita</span></span><span class="mono" id="resumo" style="color:var(--soft)"></span></div>
+  <h1 id="titulo">Escolha o projeto</h1>
+  <div class="bar"></div>
+</header>
+<main>
+  <section class="sec" aria-labelledby="h-proj">
+    <h2 id="h-proj" class="mono">01 · Projeto e visita</h2>
+    <label class="lb"><span class="mono">Projeto (Central de Projetos)</span>
+      <select id="proj"><option value="">Carregando projetos do Notion…</option></select></label>
+    <p class="hint" id="proj-hint"></p>
+    <label class="lb" id="livre-w" hidden><span class="mono">Nome do projeto</span><input id="livre" data-f="projetoLivre" placeholder="Digite o nome da obra"></label>
+    <div class="g2">
+      <label class="lb"><span class="mono">Data</span><input type="date" data-f="data"></label>
+      <label class="lb"><span class="mono">Visita nº</span><input data-f="visita" inputmode="numeric" placeholder="01"></label>
+    </div>
+    <label class="lb"><span class="mono">Fase da obra</span><input data-f="fase" placeholder="Ex.: alvenaria, acabamentos"></label>
+    <div class="g2">
+      <label class="lb"><span class="mono">Responsável alto</span><input data-f="resp" placeholder="Arquiteto(a)"></label>
+      <label class="lb"><span class="mono">Tempo</span><input data-f="clima" placeholder="Sol, chuva…"></label>
+    </div>
+    <label class="lb"><span class="mono">Presentes</span><textarea data-f="presentes" rows="2" placeholder="Nome — função · empresa (um por linha)"></textarea></label>
+  </section>
+
+  <section class="sec" aria-labelledby="h-pts">
+    <h2 id="h-pts" class="mono">02 · Pontos observados</h2>
+    <div id="pontos"></div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-enc">
+    <h2 id="h-enc" class="mono">03 · Encaminhamentos gerais</h2>
+    <textarea data-f="enc" rows="4" aria-label="Encaminhamentos gerais" placeholder="Decisões gerais, materiais a definir, próximos passos da obra…"></textarea>
+    <label class="lb"><span class="mono">Próxima visita</span><input type="date" data-f="proxima"></label>
+  </section>
+  <p class="mono" style="color:var(--soft);text-align:center;margin:8px 0 0"><span id="quem"></span> · <a href="/colab/" style="color:inherit">colab</a> · <button type="button" id="sair" style="background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer">sair</button></p>
+  <p class="mono" id="versao" style="color:var(--soft);text-align:center;margin:8px 0 0">Versão colab 1 · 14/12/2026</p>
+</main>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:10;background:rgba(33,27,22,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.panel{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow-y:auto;padding:20px 16px max(24px,env(safe-area-inset-bottom));border-top:3px solid var(--alto);display:flex;flex-direction:column;gap:14px}
+.panel h2{margin:0;font-size:24px;line-height:1.1}
+.step{border:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:10px}
+.step .btn{width:100%}
+.msg{margin:0;font-size:15px}.msg.err{color:light-dark(#A33A00,#FFB08C)}
+.ok a{color:inherit;font-weight:700}
+.prog{height:6px;background:var(--sand)}.prog i{display:block;height:100%;width:0;background:var(--alto);transition:width .2s}
+</style>
+<style>
+.gal{position:fixed;inset:0;z-index:20;background:#2B251F;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.gal[hidden]{display:none}
+.gal header{position:sticky;top:0;background:#211B16;color:#FFFCF8;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:2px solid var(--alto)}
+.gal p{margin:0;font-size:14px;line-height:1.35}
+.gal .pgs{display:flex;flex-direction:column;gap:16px;padding:16px;max-width:820px;margin:0 auto}
+.gal img{width:100%;height:auto;display:block;background:#FFFCF8;-webkit-touch-callout:default;user-select:auto}
+.gal .btn{color:#FFFCF8;border-color:#FFFCF8;flex:none;min-height:44px}
+.gal .btn[aria-pressed=true]{background:#FF6600;border-color:#FF6600;color:#211B16}
+</style>
+<div class="gal" id="gal" hidden role="dialog" aria-modal="true" aria-label="Ata em imagens">
+  <header><p id="gal-dica"><b>Toque e segure</b> na imagem › “Adicionar às Fotos” ou “Compartilhar”.</p><button class="btn" id="gal-fechar">Fechar</button></header>
+  <div style="display:flex;gap:8px;padding:12px 16px 0;max-width:820px;margin:0 auto" role="group" aria-label="Formato">
+    <button class="btn" id="gal-junto" aria-pressed="true" style="flex:1">Tudo numa imagem</button>
+    <button class="btn" id="gal-sep" aria-pressed="false" style="flex:1">Página por página</button>
+  </div>
+  <div class="pgs" id="gal-pgs"></div>
+</div>
+<div class="sheet" id="gate" hidden role="dialog" aria-modal="true" aria-labelledby="gate-t" style="align-items:center">
+  <form class="panel" id="gate-form">
+    <img src="logo-alto.png" alt="alto" style="height:34px;width:auto;align-self:flex-start">
+    <h2 id="gate-t">Entre com a sua conta da alto</h2>
+    <p class="msg">É o mesmo acesso da colab. Você só precisa entrar uma vez neste aparelho.</p>
+    <button class="btn or" type="button" id="gate-google">Entrar com Google</button>
+    <span class="mono" style="color:var(--soft);text-align:center">ou com e-mail e senha da colab</span>
+    <input id="gate-email" type="email" autocomplete="username" aria-label="E-mail" placeholder="E-mail">
+    <input id="gate-senha" type="password" autocomplete="current-password" aria-label="Senha" placeholder="Senha">
+    <p class="msg err" id="gate-msg"></p>
+    <button class="btn dark" type="submit">Entrar</button>
+    <a href="/colab/" style="color:inherit;font-size:14px">Primeiro acesso ou esqueceu a senha? Abra a colab</a>
+  </form>
+</div>
+<div class="dock"><div>
+  <button class="btn dark" id="add-ponto">+ Novo ponto</button>
+  <button class="btn or" id="finalizar">Finalizar</button>
+</div></div>
+
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sh-t">
+  <div class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2 id="sh-t">Finalizar ata</h2>
+      <button class="ib" id="fechar" aria-label="Fechar"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+    </div>
+    <p class="msg" id="sh-resumo"></p>
+    <div class="step" style="border-color:var(--alto)">
+      <span class="mono" style="font-weight:700">Salvar a ata</span>
+      <p class="msg" id="nt-msg">Arquiva tudo no Notion da alto, em “Atas de visita”, ligado ao projeto: textos, encaminhamentos, fotos e o PDF da ata.</p>
+      <div class="prog" id="nt-prog" hidden><i></i></div>
+      <button class="btn or" id="nt-btn" style="min-height:60px;font-size:14px">Salvar</button>
+    </div>
+    <details class="step">
+      <summary class="mono" style="font-weight:700;cursor:pointer;min-height:28px">Outras opções (PDF / imagens no aparelho)</summary>
+      <p class="msg" id="pdf-msg">Gera o PDF com todos os dados, pontos e fotos, para salvar ou mandar direto do aparelho.</p>
+      <button class="btn" id="pdf-btn">Gerar PDF</button>
+      <button class="btn" id="img-btn">Gerar ata em imagens</button>
+    </details>
+    <button class="btn" id="nova">Começar nova ata</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+{
+const KEY = 'alto-ata-rascunho-v1', PKEY = 'alto-ata-projetos-v1';
+const STATUS = ['Pendente', 'Não conforme', 'Conforme', 'Resolvido'];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const hoje = () => { const t = new Date(); return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()); };
+const br = d => d ? d.split('-').reverse().join('/') : '';
+let seq = Date.now();
+const novoPonto = () => ({ id: ++seq, local: '', desc: '', acao: '', status: 'Pendente', resp: '', prazo: '', fotos: [] });
+const vazio = () => ({ projeto: null, projetoLivre: '', data: hoje(), visita: '', fase: '', resp: '', clima: '', presentes: '', enc: '', proxima: '', pontos: [novoPonto()], notionUrl: '' });
+let S; try { S = JSON.parse(localStorage.getItem(KEY)) || vazio(); } catch (e) { S = vazio(); }
+let projetos = []; try { projetos = JSON.parse(localStorage.getItem(PKEY)) || []; } catch (e) {}
+const urls = new Map();
+let pdfBlob = null;
+// login da colab (Firebase) + script do estúdio, que confere o login a cada pedido
+const FB = {apiKey: 'AIzaSyAihkkIZFXIoQDdFETh1rfhik42-vNhLa8', authDomain: 'alto-site.firebaseapp.com', projectId: 'alto-site', appId: '1:520572537947:web:50a8e4bd03bbcfc203837e'};
+const DADOS_URL = 'https://script.google.com/macros/s/AKfycbwM5Gm_Vm0wCGa9g1Qy95T0x-rmff8vDRE1YaGEUzY-Ocfkb4qgk6R8rlYqUjhtYI8-/exec';
+let fbAuth = null, usuario = null;
+async function api(acao, corpo) {
+  if (!usuario) throw Object.assign(new Error('Entre com a sua conta da alto.'), { status: 401 });
+  const idToken = await usuario.getIdToken();
+  const r = await fetch(DADOS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ idToken, acao }, corpo || {})) });
+  const j = await r.json().catch(() => ({ erro: 'resposta inválida do servidor (' + r.status + ')' }));
+  if (j.erro) throw Object.assign(new Error(j.erro), { status: j.erro === 'sem acesso' ? 401 : 500 });
+  return j;
+}
+const toB64 = blob => new Promise((r, j) => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1]); fr.onerror = j; fr.readAsDataURL(blob); });
+
+/* ---------- fotos no aparelho (IndexedDB) ---------- */
+const dbP = new Promise(r => { try { const q = indexedDB.open('alto-ata', 1); q.onupgradeneeded = () => q.result.createObjectStore('fotos'); q.onsuccess = () => r(q.result); q.onerror = () => r(null); } catch (e) { r(null); } });
+const tx = async (mode, fn) => { try { const db = await Promise.race([dbP, new Promise(r => setTimeout(() => r(null), 1500))]); if (!db) return null; return await new Promise(r => { try { const t = db.transaction('fotos', mode); const q = fn(t.objectStore('fotos')); t.oncomplete = () => r(q && q.result); t.onerror = t.onabort = () => r(null); } catch (e) { r(null); } }); } catch (e) { return null; } };
+// fotos ficam na memória (sempre) e, quando o navegador permite, também no aparelho
+const mem = new Map();
+const fput = async (id, b) => { mem.set(id, b); await tx('readwrite', s => s.put(b, id)); };
+const fget = async id => mem.get(id) || await tx('readonly', s => s.get(id));
+const fdel = id => { mem.delete(id); return tx('readwrite', s => s.delete(id)); };
+const fclear = () => { mem.clear(); return tx('readwrite', s => s.clear()); };
+async function fotoUrl(id) { if (urls.has(id)) return urls.get(id); const b = await fget(id); if (!b) return ''; const u = URL.createObjectURL(b); urls.set(id, u); return u; }
+async function bitmap(blob) {
+  try { return await createImageBitmap(blob, { imageOrientation: 'from-image' }); } catch (e) {}
+  try { return await createImageBitmap(blob); } catch (e) {}
+  const u = URL.createObjectURL(blob);
+  try { const im = new Image(); im.src = u; await im.decode(); return im; } finally { setTimeout(() => URL.revokeObjectURL(u), 1000); }
+}
+function alertaFoto(p, n) { const c = document.querySelector('[data-p="' + p.id + '"] .add'); if (!c) return; const m = document.createElement('p'); m.className = 'hint'; m.style.color = 'var(--alto)'; m.textContent = n + ' foto(s) não puderam ser lidas neste celular (formato não suportado). Tente tirar pela opção Câmera.'; c.after(m); }
+async function reduzir(file, max, q) {
+  const bm = await bitmap(file); const k = Math.min(1, max / Math.max(bm.width, bm.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+  c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+  return new Promise(r => c.toBlob(r, 'image/jpeg', q));
+}
+
+/* ---------- salvar rascunho ---------- */
+let tSave; const salvar = () => { if (pdfBlob) { pdfBlob = null; const pb = document.getElementById('pdf-btn'); if (pb) pb.textContent = 'Gerar PDF'; } clearTimeout(tSave); tSave = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }, 300); resumo(); };
+const nomeProj = () => S.projeto ? S.projeto.nome : (S.projetoLivre || '');
+function resumo() {
+  const n = S.pontos.length, ab = S.pontos.filter(p => p.status === 'Pendente' || p.status === 'Não conforme').length, f = S.pontos.reduce((a, p) => a + p.fotos.length, 0);
+  $('#resumo').textContent = n + ' pts · ' + ab + ' abertos · ' + f + ' fotos';
+  const t = $('#titulo'); t.textContent = nomeProj() || 'Escolha o projeto'; t.style.color = nomeProj() ? '' : 'var(--soft)';
+}
+
+/* ---------- campos gerais ---------- */
+function preencher() {
+  document.querySelectorAll('[data-f]').forEach(el => { el.value = S[el.dataset.f] || ''; });
+  document.addEventListener('input', e => { const f = e.target.dataset && e.target.dataset.f; if (f) { S[f] = e.target.value; salvar(); } });
+}
+
+/* ---------- projetos (Notion) ---------- */
+const limpa = s => String(s || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+function desenharProjetos() {
+  const sel = $('#proj');
+  const atual = S.projeto ? S.projeto.url : (S.projetoLivre ? '__livre' : '');
+  sel.innerHTML = '<option value="">Escolha o projeto…</option>' + projetos.map(p => '<option value="' + esc(p.url) + '">' + esc(p.nome) + '</option>').join('') + '<option value="__livre">Outro (digitar o nome)</option>';
+  if (S.projeto && !projetos.some(p => p.url === S.projeto.url)) sel.insertAdjacentHTML('afterbegin', '<option value="' + esc(S.projeto.url) + '">' + esc(S.projeto.nome) + '</option>');
+  sel.value = atual; $('#livre-w').hidden = sel.value !== '__livre';
+  const p = S.projeto && projetos.find(x => x.url === S.projeto.url);
+  $('#proj-hint').textContent = p && p.end ? p.end : '';
+}
+$('#proj').addEventListener('change', e => {
+  const v = e.target.value;
+  if (v === '__livre') { S.projeto = null; } else if (v) { const p = projetos.find(x => x.url === v) || S.projeto; S.projeto = p ? { url: p.url, nome: p.nome } : null; S.projetoLivre = ''; } else S.projeto = null;
+  $('#livre-w').hidden = v !== '__livre'; desenharProjetos(); salvar();
+});
+async function carregarProjetos() {
+  if (!usuario) { desenharProjetos(); return; }
+  try {
+    const r = await api('ataProjetos');
+    projetos = (r.projetos || []).filter(x => x.nome && /^https:\/\//.test(x.url));
+    try { localStorage.setItem(PKEY, JSON.stringify(projetos)); } catch (e) {}
+    desenharProjetos();
+  } catch (err) {
+    desenharProjetos();
+    if (err.status === 401) { pedirLogin('Este e-mail não tem acesso à colab da alto.'); return; }
+    $('#proj-hint').textContent = 'Não consegui carregar os projetos (' + err.message + ').' + (projetos.length ? ' Mostrando a última lista salva.' : ' Sem internet? Escolha “Outro” e digite o nome.');
+  }
+}
+function pedirLogin(msg) { const g = $('#gate'); g.hidden = false; $('#gate-msg').textContent = msg || ''; }
+const erroLogin = e => ({ 'auth/invalid-credential': 'E-mail ou senha incorretos.', 'auth/wrong-password': 'E-mail ou senha incorretos.', 'auth/user-not-found': 'E-mail sem cadastro na colab.', 'auth/too-many-requests': 'Muitas tentativas. Espere um pouco.', 'auth/network-request-failed': 'Sem internet agora.' })[e && e.code] || (e && e.message) || 'Não consegui entrar.';
+$('#gate-google').addEventListener('click', async () => {
+  if (!fbAuth) return; $('#gate-msg').textContent = '';
+  const prov = new firebase.auth.GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
+  try { await fbAuth.signInWithPopup(prov); } catch (e) { if (/popup/i.test(e.code || '')) return fbAuth.signInWithRedirect(prov); $('#gate-msg').textContent = erroLogin(e); }
+});
+$('#gate-form').addEventListener('submit', async e => {
+  e.preventDefault(); if (!fbAuth) return; $('#gate-msg').textContent = '';
+  try { await fbAuth.signInWithEmailAndPassword($('#gate-email').value.trim(), $('#gate-senha').value); } catch (er) { $('#gate-msg').textContent = erroLogin(er); }
+});
+const carregar = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Não consegui carregar o login.')); document.head.append(s); });
+async function iniciarLogin() {
+  try {
+    const V = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    await carregar(V + 'firebase-app-compat.js'); await carregar(V + 'firebase-auth-compat.js');
+    firebase.initializeApp(FB); fbAuth = firebase.auth();
+    fbAuth.onAuthStateChanged(u => {
+      const google = u && (u.providerData || []).some(p => p.providerId === 'google.com');
+      if (u && (u.emailVerified || google)) { usuario = u; $('#gate').hidden = true; $('#quem').textContent = u.email; carregarProjetos(); }
+      else { usuario = null; pedirLogin(u ? 'Confirme o seu e-mail pelo link que a colab enviou.' : ''); }
+    });
+  } catch (e) { $('#proj-hint').textContent = e.message + ' Verifique a internet e recarregue.'; }
+}
+
+/* ---------- pontos ---------- */
+const ICON_X = '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg>';
+function desenharPontos() {
+  $('#pontos').innerHTML = S.pontos.map((p, i) => `
+  <article class="card" data-p="${p.id}">
+    <div class="hd"><span class="mono" style="font-weight:700">Ponto—${pad(i + 1)}</span>
+      <button class="ib" data-act="del" aria-label="Remover ponto ${pad(i + 1)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
+    <input data-k="local" value="${esc(p.local)}" aria-label="Local ou ambiente" placeholder="Local / ambiente" style="font-size:18px;font-weight:600">
+    <div class="st" role="group" aria-label="Status">${STATUS.map(s => `<button data-act="st" data-s="${s}" aria-pressed="${p.status === s}">${s}</button>`).join('')}</div>
+    <label class="lb"><span class="mono">Observado</span><textarea data-k="desc" rows="3" placeholder="O que foi visto na obra…">${esc(p.desc)}</textarea></label>
+    <label class="lb"><span class="mono" style="color:var(--ink);font-weight:700">Encaminhamento</span><textarea data-k="acao" rows="2" placeholder="O que deve ser feito, por quem e como…" style="border-color:var(--alto);background:light-dark(#FFF4EC,#2B251F)">${esc(p.acao || '')}</textarea></label>
+    <div class="fotos">${p.fotos.map((f, j) => `<figure data-f-id="${f.id}"><img alt="${esc(f.legenda || 'Foto ' + (j + 1))}"><button class="x" data-act="delfoto" data-id="${f.id}" aria-label="Remover foto"><span>${ICON_X}</span></button><input data-leg="${f.id}" value="${esc(f.legenda)}" aria-label="Legenda da foto" placeholder="${pad(i + 1)}.${j + 1} legenda"></figure>`).join('')}</div>
+    <div class="add">
+      <label class="pick on"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg><span class="mono">Câmera</span><input type="file" accept="image/*" capture="environment" data-act="fotos" aria-label="Tirar foto"></label>
+      <label class="pick"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16"/><path d="M3 16l5-5 4 4 3-3 6 6"/></svg><span class="mono">Galeria</span><input type="file" accept="image/*" multiple data-act="fotos" aria-label="Escolher fotos da galeria"></label>
+    </div>
+    <div class="g2">
+      <label class="lb"><span class="mono">Responsável</span><input data-k="resp" value="${esc(p.resp)}" placeholder="Quem resolve"></label>
+      <label class="lb"><span class="mono">Prazo</span><input type="date" data-k="prazo" value="${esc(p.prazo)}"></label>
+    </div>
+  </article>`).join('');
+  document.querySelectorAll('#pontos figure').forEach(async fig => { const u = await fotoUrl(Number(fig.dataset.fId)); if (u) fig.querySelector('img').src = u; });
+  resumo();
+}
+const pontoDe = el => { const c = el.closest('[data-p]'); return c && S.pontos.find(p => p.id === Number(c.dataset.p)); };
+$('#pontos').addEventListener('input', e => {
+  const p = pontoDe(e.target); if (!p) return;
+  if (e.target.dataset.k) { p[e.target.dataset.k] = e.target.value; salvar(); }
+  if (e.target.dataset.leg) { const f = p.fotos.find(x => x.id === Number(e.target.dataset.leg)); if (f) { f.legenda = e.target.value; salvar(); } }
+});
+$('#pontos').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return; const p = pontoDe(b); if (!p) return;
+  if (b.dataset.act === 'st') { p.status = b.dataset.s; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); salvar(); }
+  if (b.dataset.act === 'delfoto') { const id = Number(b.dataset.id); p.fotos = p.fotos.filter(f => f.id !== id); fdel(id); salvar(); desenharPontos(); }
+  if (b.dataset.act === 'del') {
+    if ((p.desc || p.local || p.fotos.length) && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.style.color = 'var(--alto)'; b.setAttribute('aria-label', 'Toque de novo para remover'); setTimeout(() => { b.dataset.sure = ''; b.style.color = ''; }, 2500); return; }
+    p.fotos.forEach(f => fdel(f.id)); S.pontos = S.pontos.filter(x => x !== p); salvar(); desenharPontos();
+  }
+});
+$('#pontos').addEventListener('change', async e => {
+  if (e.target.dataset.act !== 'fotos') return; const p = pontoDe(e.target); if (!p) return;
+  const files = Array.from(e.target.files || []); e.target.value = '';
+  let falhou = 0;
+  for (const f of files) { let b; try { b = await reduzir(f, 1600, 0.82); } catch (err) { b = null; } if (!b) { if (/^image\/(jpeg|png|webp|gif)$/.test(f.type)) b = f; else { falhou++; continue; } } const id = ++seq; await fput(id, b); p.fotos.push({ id, legenda: '' }); }
+  if (falhou) setTimeout(() => alertaFoto(p, falhou), 0);
+  salvar(); desenharPontos();
+});
+$('#add-ponto').addEventListener('click', () => {
+  S.pontos.push(novoPonto()); salvar(); desenharPontos();
+  const last = document.querySelector('#pontos .card:last-child'); if (last) { last.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => last.querySelector('[data-k=local]').focus({ preventScroll: true }), 350); }
+});
+
+/* ---------- finalizar ---------- */
+function abrir() {
+  const f = S.pontos.reduce((a, p) => a + p.fotos.length, 0);
+  $('#sh-resumo').textContent = (nomeProj() || 'Sem projeto') + ' · ' + br(S.data) + ' · ' + S.pontos.length + ' pontos · ' + f + ' fotos';
+  if (S.notionUrl) mostrarLink();
+  $('#pdf-btn').disabled = !window.jspdf;
+  if (!window.jspdf) setMsg('#pdf-msg', 'O gerador de PDF não carregou. Verifique a internet e recarregue.', true);
+  $('#sheet').hidden = false; $('#fechar').focus();
+}
+const fechar = () => { $('#sheet').hidden = true; $('#finalizar').focus(); };
+$('#finalizar').addEventListener('click', abrir); $('#fechar').addEventListener('click', fechar);
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') fechar(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet').hidden) fechar(); });
+function setMsg(sel, t, err) { const m = $(sel); m.textContent = t; m.classList.toggle('err', !!err); }
+const nomeArquivo = () => ('Ata ' + (S.visita ? 'visita ' + S.visita + ' ' : '') + (nomeProj() || 'obra') + ' ' + br(S.data).replace(/\//g, '-')).replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim() + '.pdf';
+
+/* ---------- PDF ---------- */
+let logo = null;
+async function carregarLogo() {
+  if (logo !== null) return logo;
+  try { const b = await (await fetch('logo-alto.png')).blob(); logo = await new Promise((r, j) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.onerror = j; fr.readAsDataURL(b); }); } catch (e) { logo = false; }
+  return logo;
+}
+let fontes = null;
+async function carregarFontes() {
+  if (fontes !== null) return fontes;
+  try {
+    const b64 = async u => { const buf = await (await fetch(u)).arrayBuffer(); let s = ''; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode.apply(null, a.subarray(i, i + 32768)); return btoa(s); };
+    fontes = { r: await b64('fonts/Glora-400.ttf'), b: await b64('fonts/Glora-700.ttf') };
+  } catch (e) { fontes = false; }
+  return fontes;
+}
+async function cortar(id, w, h, q) {
+  const blob = await fget(id); if (!blob) return null; const bm = await bitmap(blob);
+  const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h);
+  const k = Math.max(c.width / bm.width, c.height / bm.height), dw = bm.width * k, dh = bm.height * k;
+  c.getContext('2d').drawImage(bm, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh); return c.toDataURL('image/jpeg', q);
+}
+const props_ = new Map();
+async function proporcao(id) { if (props_.has(id)) return props_.get(id); let a = 4 / 3; try { const bm = await bitmap(await fget(id)); a = (bm.width || 4) / (bm.height || 3); } catch (e) {} props_.set(id, a); return a; }
+// distribui fotos em linhas de até 3, esticando a última linha para não sobrar vazio
+function linhas(n, porLinha) { if (n <= 0) return []; const R = Math.ceil(n / porLinha), b = Math.floor(n / R), x = n % R; return Array.from({ length: R }, (_, i) => b + (i < x ? 1 : 0)); }
+async function cortar43(id, w, q) {
+  const blob = await fget(id); if (!blob) return null; const bm = await bitmap(blob);
+  const h = Math.round(w * 3 / 4), c = document.createElement('canvas'); c.width = w; c.height = h;
+  const k = Math.max(w / bm.width, h / bm.height), dw = bm.width * k, dh = bm.height * k;
+  c.getContext('2d').drawImage(bm, (w - dw) / 2, (h - dh) / 2, dw, dh); return c.toDataURL('image/jpeg', q);
+}
+async function gerarPDF(prog) {
+  const { jsPDF } = window.jspdf; const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const F = await carregarFontes(); let FN = 'helvetica';
+  if (F) { doc.addFileToVFS('Glora-400.ttf', F.r); doc.addFont('Glora-400.ttf', 'Glora', 'normal'); doc.addFileToVFS('Glora-700.ttf', F.b); doc.addFont('Glora-700.ttf', 'Glora', 'bold'); FN = 'Glora'; }
+  const M = 16, CW = 178, BOT = 279; let y = M;
+  const TINTA = [33, 27, 22], CORPO = [59, 50, 43], ALTO = [255, 102, 0], FIO = [201, 190, 169];
+  const lh = s => s * 0.3528 * 1.35;
+  const quebra = h => { if (y + h > BOT) { doc.addPage(); y = M; } };
+  const txt = (t, x, s, st, cor, w) => { doc.setFont(FN, st); doc.setFontSize(s); doc.setTextColor(...cor); const L = doc.splitTextToSize(String(t || ''), w || CW); let h = 0; for (const l of L) { quebra(lh(s)); doc.text(l, x, y + s * 0.3528); y += lh(s); h += lh(s); } return h; };
+  const rot = (t, x, w) => { doc.setFont(FN, 'bold'); doc.setFontSize(7); doc.setTextColor(...CORPO); doc.setCharSpace(0.4); doc.text(String(t).toUpperCase(), x, y + 2.5, { maxWidth: w }); doc.setCharSpace(0); };
+  const secao = t => { quebra(16); y += 4; rot(t, M); y += 4.5; doc.setDrawColor(...TINTA); doc.setLineWidth(0.25); doc.line(M, y, M + CW, y); y += 4; };
+  // cabeçalho
+  const LG = await carregarLogo(); if (LG) doc.addImage(LG, 'PNG', M, y, 19.7, 11); doc.setFont(FN, 'bold'); doc.setFontSize(8); doc.setTextColor(...TINTA); doc.setCharSpace(0.6); doc.text('ATA DE VISITA À OBRA', M + CW, y + 4, { align: 'right' }); doc.setFont(FN, 'normal'); doc.setTextColor(...CORPO); doc.text('ESTUDIOALTO.COM.BR', M + CW, y + 8.5, { align: 'right' }); doc.setCharSpace(0); y += (LG ? 17 : 10);
+  txt(nomeProj() || 'Obra', M, 20, 'bold', TINTA); y += 1.5;
+  doc.setFillColor(...ALTO); doc.rect(M, y, CW, 0.8, 'F'); y += 6;
+  const campos = [['Data', br(S.data)], ['Visita nº', S.visita], ['Fase da obra', S.fase], ['Responsável alto', S.resp], ['Tempo', S.clima], ['Próxima visita', br(S.proxima)]].filter(c => c[1]);
+  for (let i = 0; i < campos.length; i += 3) {
+    quebra(12); const y0 = y; let yMax = y;
+    campos.slice(i, i + 3).forEach((c, j) => { y = y0; const x = M + j * 60; rot(c[0], x, 56); y += 4.5; txt(c[1], x, 10.5, 'normal', TINTA, 56); yMax = Math.max(yMax, y); });
+    y = yMax + 3;
+  }
+  const pr = S.projeto && projetos.find(p => p.url === S.projeto.url);
+  if (pr && pr.end) { quebra(12); rot('Endereço', M); y += 4.5; txt(pr.end, M, 10.5, 'normal', TINTA); y += 3; }
+  if (S.presentes.trim()) { quebra(12); rot('Presentes', M); y += 4.5; txt(S.presentes.trim(), M, 10.5, 'normal', TINTA); y += 2; }
+  // pontos
+  secao('Pontos observados');
+  const total = S.pontos.reduce((a, p) => a + p.fotos.length, 0); let feitas = 0;
+  const mede = (t, s, st, w) => { doc.setFont(FN, st); doc.setFontSize(s); return doc.splitTextToSize(String(t || ''), w).length * lh(s); };
+  const foto = async (f, x, yy, w, hh, cap) => {
+    const im = await cortar(f.id, w * 12, hh * 12, 0.72); prog && prog(++feitas / Math.max(total, 1));
+    if (im) doc.addImage(im, 'JPEG', x, yy, w, hh); else { doc.setFillColor(231, 224, 213); doc.rect(x, yy, w, hh, 'F'); }
+    doc.setFont(FN, 'normal'); doc.setFontSize(8); doc.setTextColor(...CORPO); doc.text(doc.splitTextToSize(cap, w)[0], x, yy + hh + 3.4);
+  };
+  for (const [i, p] of S.pontos.entries()) {
+    const desc = (p.desc || '').trim(), acao = (p.acao || '').trim(), meta = [p.resp && 'Responsável: ' + p.resp, p.prazo && 'Prazo: ' + br(p.prazo)].filter(Boolean).join('   ·   ');
+    const umaF = p.fotos.length === 1, LW = umaF ? 106 : CW, RW = CW - LW - 6, CAP = 5;
+    const altTexto = 6 + mede(p.local || 'Sem local', 12.5, 'bold', CW) + (desc ? 4.5 + mede(desc, 10, 'normal', LW) + 2 : 0) + (acao ? 9 + mede(acao, 10, 'normal', LW - 6) + 2 : 0) + (meta ? mede(meta, 8.5, 'normal', LW) : 0);
+    quebra(Math.min(Math.max(altTexto, umaF ? 40 : 0), BOT - M - 4) + 2);
+    // cabeçalho do ponto
+    doc.setFont(FN, 'bold'); doc.setFontSize(8); doc.setTextColor(...TINTA); doc.setCharSpace(0.4); doc.text('PONTO ' + pad(i + 1), M, y + 3); doc.setCharSpace(0);
+    const cor = { 'Pendente': [255, 207, 174], 'Não conforme': [255, 102, 0], 'Conforme': [231, 224, 213], 'Resolvido': null }[p.status];
+    doc.setFontSize(7.5); const sw = doc.getTextWidth(p.status.toUpperCase()) + 8;
+    if (cor) { doc.setFillColor(...cor); doc.roundedRect(M + CW - sw, y - 0.5, sw, 5.5, 2.75, 2.75, 'F'); } else { doc.setDrawColor(...TINTA); doc.setLineWidth(0.2); doc.roundedRect(M + CW - sw, y - 0.5, sw, 5.5, 2.75, 2.75, 'S'); }
+    doc.setTextColor(...TINTA); doc.text(p.status.toUpperCase(), M + CW - sw / 2, y + 3.2, { align: 'center' }); y += 6;
+    txt(p.local || 'Sem local', M, 12.5, 'bold', TINTA, CW - sw - 4); y += 1.5;
+    const y0 = y;
+    // coluna da esquerda: observado + encaminhamento lado a lado com a foto
+    if (desc) { rot('Observado', M, LW); y += 4; txt(desc, M, 10, 'normal', TINTA, LW); y += 2; }
+    if (acao) {
+      const ah = mede(acao, 10, 'normal', LW - 6) + 8.5; quebra(Math.min(ah, 60));
+      doc.setFillColor(255, 238, 226); doc.rect(M, y, LW, ah, 'F'); doc.setFillColor(...ALTO); doc.rect(M, y, 1, ah, 'F');
+      y += 2; rot('Encaminhamento', M + 4, LW - 6); y += 4; txt(acao, M + 4, 10, 'normal', TINTA, LW - 7); y += 2.5;
+    }
+    if (meta) { y += 1; txt(meta, M, 8.5, 'normal', CORPO, LW); }
+    const fimTexto = y;
+    // uma foto: ao lado do texto, com altura acompanhando o texto (sem vazio)
+    if (umaF) {
+      const f = p.fotos[0], a = await proporcao(f.id); let fw = RW, fh = RW / a;
+      if (fh > 65) { fh = 65; fw = fh * a; }
+      const cap = pad(i + 1) + '.1' + (f.legenda ? '  ' + f.legenda : '');
+      if (y0 + fh + CAP > BOT) { y = Math.max(y, y0) + 3; quebra(fh + CAP); await foto(f, M + CW - fw, y, fw, fh, cap); y += fh + CAP; }
+      else { await foto(f, M + CW - fw, y0, fw, fh, cap); y = Math.max(fimTexto, y0 + fh + CAP); }
+    }
+    // várias fotos: logo abaixo do texto, em linhas equilibradas de 2 ou 3 ocupando toda a largura
+    let idx = 0;
+    if (!umaF) for (const r of linhas(p.fotos.length, 3)) {
+      const G = 5, fs = p.fotos.slice(idx, idx + r), as = await Promise.all(fs.map(f => proporcao(f.id)));
+      const hh = Math.min(75, (CW - G * (r - 1)) / as.reduce((s, a) => s + a, 0)); y += 3; quebra(hh + CAP + 1);
+      let x = M; for (const [k, f] of fs.entries()) { const w = hh * as[k]; await foto(f, x, y, w, hh, pad(i + 1) + '.' + (idx + 1) + (f.legenda ? '  ' + f.legenda : '')); x += w + G; idx++; }
+      y += hh + CAP;
+    }
+    y += 4; quebra(2); doc.setDrawColor(...FIO); doc.setLineWidth(0.2); doc.line(M, y, M + CW, y); y += 5;
+  }
+  if (S.enc.trim()) { secao('Encaminhamentos gerais'); txt(S.enc.trim(), M, 10.5, 'normal', TINTA); }
+  // assinaturas
+  quebra(34); y += 20; doc.setDrawColor(...TINTA); doc.setLineWidth(0.25);
+  [['alto arquitetura', 'Arquiteto(a) responsável'], ['Cliente / construtora', 'Nome e assinatura']].forEach((a, k) => { const x = M + k * 95; doc.line(x, y, x + 83, y); doc.setFont(FN, 'bold'); doc.setFontSize(10); doc.setTextColor(...TINTA); doc.text(a[0], x, y + 5); doc.setFont(FN, 'normal'); doc.setFontSize(8); doc.setTextColor(...CORPO); doc.text(a[1], x, y + 9.5); });
+  // rodapé
+  const n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setDrawColor(...FIO); doc.setLineWidth(0.2); doc.line(M, 285, M + CW, 285); doc.setFont(FN, 'normal'); doc.setFontSize(7.5); doc.setTextColor(...CORPO); doc.text('alto · Jundiaí · SP · estudioalto.com.br', M, 289.5); doc.text('Página ' + i + ' de ' + n, M + CW, 289.5, { align: 'right' }); }
+  return doc.output('blob');
+}
+const MB = b => (b.size / 1048576).toFixed(1).replace('.', ',');
+$('#pdf-btn').addEventListener('click', async () => {
+  const b = $('#pdf-btn');
+  if (pdfBlob) {
+    // salvar no mesmo toque: o celular só abre a janela de compartilhar a partir de um toque
+    const file = new File([pdfBlob], nomeArquivo(), { type: 'application/pdf' });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: nomeArquivo() }); setMsg('#pdf-msg', 'PDF pronto: ' + nomeArquivo() + ' (' + MB(pdfBlob) + ' MB).'); return; }
+    } catch (e) { if (e && e.name === 'AbortError') { setMsg('#pdf-msg', 'Compartilhamento cancelado. Toque em “Salvar PDF” para tentar de novo.'); return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(pdfBlob); a.download = nomeArquivo(); document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    setMsg('#pdf-msg', 'PDF baixado: ' + nomeArquivo() + ' (' + MB(pdfBlob) + ' MB).');
+    return;
+  }
+  b.disabled = true; setMsg('#pdf-msg', 'Montando o PDF…');
+  try {
+    pdfBlob = await gerarPDF(f => setMsg('#pdf-msg', 'Montando o PDF… fotos ' + Math.round(f * 100) + '%'));
+    setMsg('#pdf-msg', 'PDF pronto (' + MB(pdfBlob) + ' MB). Toque em “Salvar PDF” para salvar ou compartilhar.');
+    b.textContent = 'Salvar PDF';
+  } catch (e) { pdfBlob = null; setMsg('#pdf-msg', 'Não consegui gerar o PDF: ' + String(e && e.message || e).slice(0, 120), true); b.textContent = 'Gerar PDF'; }
+  finally { b.disabled = false; }
+});
+
+/* ---------- ata em imagens (funciona sem permissões) ---------- */
+const COR_ST = { 'Pendente': 'background:#FFCFAE', 'Não conforme': 'background:#FF6600', 'Conforme': 'background:#E7E0D5', 'Resolvido': 'border:1px solid #211B16' };
+const br2 = t => esc(t).replace(/\n/g, '<br>');
+async function blocosAta() {
+  const B = [], pr = S.projeto && projetos.find(p => p.url === S.projeto.url);
+  const campo = (l, v) => v ? `<div><div class="r">${l}</div><div>${br2(v)}</div></div>` : '';
+  B.push(`<div style="display:flex;justify-content:space-between;align-items:flex-start"><img src="logo-alto.png" style="height:42px;width:auto"><div style="text-align:right" class="r"><b style="color:#211B16">Ata de visita à obra</b><br>estudioalto.com.br</div></div>
+    <h1 style="margin:22px 0 10px;font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em">${esc(nomeProj() || 'Obra')}</h1><div style="height:3px;background:#FF6600"></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px 20px;margin-top:18px">${campo('Data', br(S.data))}${campo('Visita nº', S.visita)}${campo('Fase da obra', S.fase)}${campo('Responsável alto', S.resp)}${campo('Tempo', S.clima)}${campo('Próxima visita', br(S.proxima))}</div>
+    ${pr && pr.end ? `<div style="margin-top:14px">${campo('Endereço', pr.end)}</div>` : ''}${S.presentes.trim() ? `<div style="margin-top:14px">${campo('Presentes', S.presentes.trim())}</div>` : ''}
+    <div class="r" style="margin-top:26px;padding-bottom:6px;border-bottom:1px solid #211B16;font-weight:700;color:#211B16">Pontos observados</div>`);
+  for (const [i, p] of S.pontos.entries()) {
+    const desc = (p.desc || '').trim(), acao = (p.acao || '').trim();
+    const leg = (f, j) => `<div style="font-size:11.5px;color:#3B322B;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${pad(i + 1)}.${j + 1}${f.legenda ? ' · ' + esc(f.legenda) : ''}</div>`;
+    let dir = '', grade = '', idx = 0;
+    if (p.fotos.length === 1) { const a = await proporcao(p.fotos[0].id); let w = 260, hh = 260 / a; if (hh > 260) { hh = 260; w = Math.round(hh * a); } const d = await cortar(p.fotos[0].id, w * 2, hh * 2, 0.82); dir = `<div style="width:${w}px;flex:none"><img src="${d || ''}" style="width:${w}px;height:${Math.round(hh)}px;display:block;background:#E7E0D5">${leg(p.fotos[0], 0)}</div>`; }
+    else for (const r of linhas(p.fotos.length, 3)) {
+      const fs = p.fotos.slice(idx, idx + r), as = await Promise.all(fs.map(f => proporcao(f.id)));
+      const hh = Math.floor(Math.min(300, (682 - 14 * (r - 1)) / as.reduce((s, a) => s + a, 0))); let cel = '';
+      for (const [k, f] of fs.entries()) { const w = Math.floor(hh * as[k]); const d = await cortar(f.id, w * 2, hh * 2, 0.8); cel += `<div style="width:${w}px"><img src="${d || ''}" style="width:${w}px;height:${hh}px;display:block;background:#E7E0D5">${leg(f, idx)}</div>`; idx++; }
+      grade += `<div style="display:flex;gap:14px;margin-top:12px">${cel}</div>`;
+    }
+    const meta = [p.resp && 'Responsável: ' + esc(p.resp), p.prazo && 'Prazo: ' + br(p.prazo)].filter(Boolean).join('   ·   ');
+    B.push(`<div style="padding:16px 0;border-bottom:1px solid #C9BEA9">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="r" style="font-weight:700;color:#211B16">Ponto ${pad(i + 1)}</span><span class="r" style="${COR_ST[p.status] || ''};color:#211B16;padding:4px 12px;border-radius:999px;font-weight:700">${esc(p.status)}</span></div>
+      <div style="font-size:19px;font-weight:700;margin:6px 0 10px">${esc(p.local || 'Sem local')}</div>
+      <div style="display:flex;gap:22px;align-items:flex-start"><div style="flex:1;min-width:0">
+        ${desc ? `<div class="r">Observado</div><div style="margin:2px 0 10px">${br2(desc)}</div>` : ''}
+        ${acao ? `<div style="background:#FFEEE2;border-left:4px solid #FF6600;padding:8px 12px;margin-bottom:10px"><div class="r" style="color:#211B16;font-weight:700">Encaminhamento</div><div style="margin-top:2px">${br2(acao)}</div></div>` : ''}
+        ${meta ? `<div style="font-size:12.5px;color:#3B322B">${meta}</div>` : ''}
+      </div>${dir}</div>${grade}</div>`);
+  }
+  if (S.enc.trim()) B.push(`<div class="r" style="margin-top:22px;padding-bottom:6px;border-bottom:1px solid #211B16;font-weight:700;color:#211B16">Encaminhamentos gerais</div><div style="margin-top:10px">${br2(S.enc.trim())}</div>`);
+  B.push(`<div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;padding-top:70px">${[['alto arquitetura', 'Arquiteto(a) responsável'], ['Cliente / construtora', 'Nome e assinatura']].map(a => `<div style="border-top:1px solid #211B16;padding-top:8px"><b>${a[0]}</b><div style="font-size:12px;color:#3B322B">${a[1]}</div></div>`).join('')}</div>`);
+  return B;
+}
+async function gerarImagens() {
+  if (!window.html2canvas) throw new Error('o gerador de imagens não carregou');
+  const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px'; document.body.append(host);
+  const PH = 1123, novaPg = () => { const d = document.createElement('div'); d.style.cssText = 'width:794px;min-height:' + PH + 'px;box-sizing:border-box;padding:56px 56px 70px;background:#FFFCF8;color:#211B16;font:15px/1.5 Glora,Georgia,serif;position:relative'; d.innerHTML = '<style>.r{font-family:"Space Mono",monospace;text-transform:uppercase;letter-spacing:.08em;font-size:10.5px;color:#3B322B}</style><div class="c"></div>'; host.append(d); return d; };
+  try {
+    const blocos = await blocosAta(); const pgs = [novaPg()];
+    for (const b of blocos) {
+      const pg = pgs[pgs.length - 1], c = pg.querySelector('.c'), el = document.createElement('div'); el.innerHTML = b; c.append(el);
+      await Promise.all([...el.querySelectorAll('img')].map(im => im.decode ? im.decode().catch(() => {}) : 0));
+      if (pg.scrollHeight > PH && c.children.length > 1) { el.remove(); const n = novaPg(); n.querySelector('.c').append(el); pgs.push(n); }
+    }
+    pgs.forEach((pg, i) => pg.insertAdjacentHTML('beforeend', `<div style="position:absolute;left:56px;right:56px;bottom:26px;border-top:1px solid #C9BEA9;padding-top:8px;display:flex;justify-content:space-between;font-family:'Space Mono',monospace;font-size:10px;color:#3B322B;text-transform:uppercase;letter-spacing:.06em"><span>alto · Jundiaí · SP</span><span>Página ${i + 1} de ${pgs.length}</span></div>`));
+    try { await document.fonts.ready; } catch (e) {}
+    const out = [];
+    for (const [i, pg] of pgs.entries()) { setMsg('#pdf-msg', 'Montando a página ' + (i + 1) + ' de ' + pgs.length + '…'); const cv = await html2canvas(pg, { scale: 1.6, backgroundColor: '#FFFCF8', logging: false }); out.push(cv.toDataURL('image/jpeg', 0.86)); }
+    return out;
+  } finally { host.remove(); }
+}
+$('#img-btn').addEventListener('click', async () => {
+  const b = $('#img-btn'); b.disabled = true; setMsg('#pdf-msg', 'Montando as páginas…');
+  try {
+    paginas = await gerarImagens(); setMsg('#pdf-msg', 'Juntando as páginas…'); junto = await juntar(paginas);
+    setMsg('#pdf-msg', 'Ata pronta: ' + paginas.length + ' página(s).'); mostrarGal(true); $('#gal').hidden = false; $('#gal').scrollTop = 0; $('#gal-fechar').focus();
+  } catch (e) { setMsg('#pdf-msg', 'Não consegui montar as imagens: ' + String(e && e.message || e).slice(0, 120), true); }
+  finally { b.disabled = false; }
+});
+$('#gal-fechar').addEventListener('click', () => { $('#gal').hidden = true; $('#img-btn').focus(); });
+let paginas = [], junto = null;
+async function juntar(lista) {
+  const ims = await Promise.all(lista.map(d => new Promise((r, j) => { const im = new Image(); im.onload = () => r(im); im.onerror = j; im.src = d; })));
+  const GAP = 24, w0 = ims[0].naturalWidth, hTot = ims.reduce((a, im) => a + im.naturalHeight, 0) + GAP * (ims.length - 1);
+  const k = Math.min(1, Math.sqrt(14e6 / (w0 * hTot)), 16000 / hTot); // limite de tamanho do iPhone
+  const c = document.createElement('canvas'); c.width = Math.round(w0 * k); c.height = Math.round(hTot * k);
+  const g = c.getContext('2d'); g.fillStyle = '#C9BEA9'; g.fillRect(0, 0, c.width, c.height);
+  let y = 0; for (const im of ims) { const hh = im.naturalHeight * k; g.drawImage(im, 0, Math.round(y), c.width, Math.round(hh)); y += hh + GAP * k; }
+  return c.toDataURL('image/jpeg', 0.85);
+}
+function mostrarGal(tudo) {
+  const box = $('#gal-pgs'); box.innerHTML = '';
+  $('#gal-junto').setAttribute('aria-pressed', String(tudo)); $('#gal-sep').setAttribute('aria-pressed', String(!tudo));
+  const lista = tudo && junto ? [junto] : paginas;
+  lista.forEach((d, i) => { const im = new Image(); im.src = d; im.alt = tudo ? 'Ata completa, ' + paginas.length + ' páginas' : 'Ata — página ' + (i + 1) + ' de ' + paginas.length; box.append(im); });
+  $('#gal-dica').innerHTML = tudo ? '<b>Toque e segure</b> na imagem para salvar a ata inteira de uma vez.' : '<b>Toque e segure</b> em cada página › “Adicionar às Fotos” ou “Compartilhar”.';
+}
+$('#gal-junto').addEventListener('click', () => mostrarGal(true));
+$('#gal-sep').addEventListener('click', () => mostrarGal(false));
+
+/* ---------- Notion ---------- */
+function mostrarLink() {
+  const m = $('#nt-msg'); m.classList.remove('err'); m.classList.add('ok'); m.textContent = '✓ Ata salva no Notion. ';
+  if (/^https:\/\//.test(S.notionUrl)) { const a = document.createElement('a'); a.href = S.notionUrl; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Abrir a ata no Notion'; m.append(a, document.createTextNode('.')); }
+  $('#nt-btn').textContent = 'Salvar de novo (cria outra ata)';
+}
+$('#nt-btn').addEventListener('click', async () => {
+  const b = $('#nt-btn'), bar = $('#nt-prog'), fill = bar.querySelector('i');
+  if (!usuario) { pedirLogin(); return; }
+  if (!nomeProj()) { setMsg('#nt-msg', 'Escolha o projeto antes de enviar.', true); fechar(); $('#proj').focus(); return; }
+  if (!navigator.onLine) { setMsg('#nt-msg', 'Sem internet agora. A ata fica salva aqui; envie quando tiver sinal.', true); return; }
+  b.disabled = true; bar.hidden = false; fill.style.width = '0%';
+  const total = S.pontos.reduce((a, p) => a + p.fotos.length, 0); let n = 0, falhas = 0; const ids = {};
+  try {
+    for (const p of S.pontos) for (const f of p.fotos) {
+      setMsg('#nt-msg', 'Enviando foto ' + (n + 1) + ' de ' + total + '…');
+      try {
+        let blob = await fget(f.id); if (!blob) throw 0;
+        if (blob.size > 8e6) blob = await reduzir(blob, 2000, 0.8);
+        const r = await api('ataArquivo', { nome: 'foto-' + f.id + '.jpg', tipo: 'image/jpeg', base64: await toB64(blob) }); ids[f.id] = r.id;
+      } catch (e) { if (e && e.status === 401) throw e; falhas++; }
+      fill.style.width = Math.round(++n / (total + 2) * 100) + '%';
+    }
+    let pdfId = null, pdfAviso = '';
+    try {
+      setMsg('#nt-msg', 'Montando e anexando o PDF…');
+      if (!pdfBlob) pdfBlob = await gerarPDF();
+      if (pdfBlob.size > 18e6) pdfAviso = ' O PDF ficou grande demais para anexar (' + MB(pdfBlob) + ' MB): salve-o e arraste para o campo “PDF”.';
+      else pdfId = (await api('ataArquivo', { nome: nomeArquivo(), tipo: 'application/pdf', base64: await toB64(pdfBlob) })).id;
+    } catch (e) { if (e && e.status === 401) throw e; pdfAviso = ' O PDF não pôde ser anexado: salve-o e arraste para o campo “PDF”.'; }
+    fill.style.width = Math.round((total + 1) / (total + 2) * 100) + '%';
+    setMsg('#nt-msg', 'Criando a página da ata…');
+    const ata = { projetoNome: nomeProj(), projetoUrl: S.projeto ? S.projeto.url : '', data: S.data, visita: S.visita, fase: S.fase, resp: S.resp, clima: S.clima, presentes: S.presentes, enc: S.enc, proxima: S.proxima,
+      pontos: S.pontos.map(p => ({ local: p.local, desc: p.desc, acao: p.acao || '', status: p.status, resp: p.resp, prazo: p.prazo, fotos: p.fotos.map(f => ({ id: f.id, legenda: f.legenda })) })) };
+    const r = await api('ataCriar', { ata, fotos: ids, pdf: pdfId, pdfNome: nomeArquivo() });
+    S.notionUrl = r.url || 'ok'; salvar(); fill.style.width = '100%'; mostrarLink();
+    if (pdfAviso) $('#nt-msg').append(document.createTextNode(pdfAviso));
+    if (falhas) $('#nt-msg').append(document.createTextNode(' Atenção: ' + falhas + ' foto(s) não subiram; elas estão no PDF.'));
+  } catch (e) {
+    if (e && e.status === 401) { setMsg('#nt-msg', 'Seu login não tem acesso à colab.', true); pedirLogin('Este e-mail não tem acesso à colab da alto.'); }
+    else setMsg('#nt-msg', 'Não consegui enviar: ' + String(e && e.message || e).slice(0, 200) + ' Antes de reenviar, confira em “Atas de visita” se a ata já não foi criada.', true);
+  } finally { b.disabled = false; }
+});
+
+/* ---------- nova ata ---------- */
+$('#nova').addEventListener('click', async () => {
+  const b = $('#nova');
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Toque de novo: apaga o rascunho atual'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Começar nova ata'; }, 3000); return; }
+  await fclear(); urls.forEach(u => URL.revokeObjectURL(u)); urls.clear();
+  S = vazio(); pdfBlob = null;
+  salvar(); preencherValores(); desenharProjetos(); desenharPontos();
+  b.dataset.sure = ''; b.textContent = 'Começar nova ata'; setMsg('#pdf-msg', 'Gera o PDF com todos os dados, pontos e fotos.'); $('#pdf-btn').textContent = 'Gerar PDF';
+  setMsg('#nt-msg', 'Arquiva tudo no Notion da alto, em “Atas de visita”, ligado ao projeto: textos, encaminhamentos, fotos e o PDF da ata.'); $('#nt-btn').textContent = 'Salvar'; $('#nt-prog').hidden = true; fechar(); window.scrollTo(0, 0);
+});
+function preencherValores() { document.querySelectorAll('[data-f]').forEach(el => { el.value = S[el.dataset.f] || ''; }); }
+
+/* ---------- início ---------- */
+preencher(); desenharProjetos(); desenharPontos();
+$('#sair').addEventListener('click', () => fbAuth && fbAuth.signOut());
+iniciarLogin();
+}
+</script>
+</body>
+</html>
