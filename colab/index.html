@@ -384,6 +384,17 @@ html.one .moods{margin-top:6px}html.one .moods .mk{display:none}
 .pulse>div{background:var(--surface-2);border-radius:10px;padding:10px 12px}
 .pulse .lbl{font-size:11.5px;color:var(--text-muted)}
 .pulse .v{font-size:20px;font-weight:600;letter-spacing:-.02em;margin-top:2px}
+.a-site{background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 7%,var(--surface-1)),var(--surface-1) 45%)}
+.st-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.st-l{background:var(--surface-2);border-radius:10px;padding:10px 12px}
+.st-l .lbl{font-size:11.5px;color:var(--text-muted)}
+.st-l ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:5px}
+.st-l li{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;align-items:center;gap:8px;font-size:12.5px}
+.st-l .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-l .b{height:6px;border-radius:3px;background:color-mix(in srgb,var(--accent) 12%,transparent);overflow:hidden}
+.st-l .b i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 55%,transparent),var(--accent))}
+.st-l .num{font-size:11.5px;color:var(--text-secondary);min-width:30px;text-align:right}
+@media (max-width:760px){.st-g{grid-template-columns:1fr}}
 @media (max-width:760px){.pulse{grid-template-columns:repeat(2,1fr)}#fx .pulse{grid-template-columns:1fr}.kpi .val{font-size:26px}}
 .link{background:none;border:0;color:var(--accent-ink);font-weight:600;font-size:12px;padding:0}
 
@@ -849,6 +860,7 @@ function renderPerfil(app, id){
         return `<li><div class="cal"><span>${MES[dd.getMonth()]}</span><b>${dd.getDate()}</b></div><div><div style="font-weight:500">${esc(e.t)}</div><div class="tm"><span class="pj"><i style="background:${pc(e.p)}"></i>${esc(proj(e.p).nome)}</span></div></div><span class="dd" style="${n <= 2 ? 'color:var(--warn)' : ''}">${n === 0 ? 'hoje' : n === 1 ? 'amanhã' : n < 0 ? 'atrasada' : 'em ' + n + ' dias'}</span></li>` }).join('')}</ul>
     </section>`}</div>
     ${P.socio && SEC && SEC.estudio ? pulso() : ''}${P.fin && SEC && SEC.estudio ? finCaixa() : ''}
+    ${SITE_PERFIS.includes(id) ? siteCard() : ''}
     <section class="card sp7 a-tar"><h2><span class="cod">03</span>Minhas tarefas<span class="rt">do Notion · <a class="link" href="${esc(DADOS.notion || 'https://www.notion.so')}" target="_blank" rel="noopener">abrir ↗</a></span></h2>
       <div class="filters" id="tf"></div>
       <ul class="tasks fl" id="tl"></ul>
@@ -871,6 +883,7 @@ function renderPerfil(app, id){
   if (podeEditar(id)) bioUI(id, P);
   drawTasks(id, D.tarefas);
   if ((P.socio || P.fin) && SEC && SEC.estudio) drawPulsoSpark();
+  if (SITE_PERFIS.includes(id)) drawSiteSpark();
 }
 const toMin = h => { const [a, b] = h.split(':').map(Number); return a*60+b };
 const shortP = p => proj(p).nome.split(' · ')[0].replace('Residência ', '').replace('Apartamento ', '');
@@ -945,6 +958,41 @@ function drawPulsoSpark(){
   el.innerHTML = `<svg class="ch" viewBox="0 0 ${W} ${H}" aria-label="Caixa no ano"><path d="${v.map((y, i) => (i ? 'L' : 'M') + X(i) + ' ' + Y(y)).join('')}" fill="none" stroke="var(--text-primary)" stroke-width="2" stroke-linejoin="round"/><circle cx="${X(v.length - 1)}" cy="${Y(v[v.length - 1])}" r="3.5" fill="var(--accent)" stroke="var(--surface-2)" stroke-width="2"/></svg>`;
 }
 
+
+/* ============ métricas do site (Google Analytics 4, via script de dados) ============ */
+// quem vê o card no próprio painel (o card aparece no perfil dessas pessoas)
+const SITE_PERFIS = ['thomaz'];
+const GA_LINK = 'https://analytics.google.com/analytics/web/#/p570029720/reports/intelligenthome';
+const nfmt = n => (n || 0).toLocaleString('pt-BR');
+function tempoFmt(s){ s = Math.round(s || 0); const m = Math.floor(s / 60), r = s % 60; return m ? `${m} min ${String(r).padStart(2, '0')} s` : `${r} s`; }
+function siteLista(titulo, L, tot){
+  if (!L || !L.length) return `<div class="st-l"><div class="lbl">${titulo}</div><p class="muted" style="font-size:12px;margin-top:6px">Sem dados ainda.</p></div>`;
+  const mx = Math.max(...L.map(x => x[1])) || 1;
+  return `<div class="st-l"><div class="lbl">${titulo}</div><ul>${L.slice(0, 5).map(([n, v]) => `<li><span class="nm">${esc(n || '(não definido)')}</span><span class="b"><i style="width:${v / mx * 100}%"></i></span><span class="num">${tot ? Math.round(v / tot * 100) + '%' : nfmt(v)}</span></li>`).join('')}</ul></div>`;
+}
+function siteCard(){
+  const S = DADOS.site, cab = `<h2><span class="cod">S—01</span>Site · estudioalto.com.br<span class="rt">${S && S.periodo ? `últimos ${S.periodo} dias · ` : ''}<a class="link" href="${GA_LINK}" target="_blank" rel="noopener">Google Analytics ↗</a></span></h2>`;
+  if (!S) return `<section class="card sp12 a-site no-one">${cab}<p class="muted" style="font-size:13px">As métricas do site aparecem aqui assim que o script de dados do painel passar a ler o Google Analytics.</p></section>`;
+  if (S.erro) return `<section class="card sp12 a-site no-one">${cab}<p class="muted" style="font-size:13px">O Google Analytics não respondeu: ${esc(S.erro)}</p></section>`;
+  const tot = S.visitantes || 0;
+  return `<section class="card sp12 a-site no-one">${cab}
+  <div class="pulse">
+    <div><div class="lbl">Visitantes</div><div class="v num">${nfmt(S.visitantes)}</div><div id="ssp"></div></div>
+    <div><div class="lbl">Páginas vistas</div><div class="v num">${nfmt(S.views)}</div><div class="lbl" style="margin-top:4px">${nfmt(S.sessoes)} visitas · ${nfmt(S.novos)} novos</div></div>
+    <div><div class="lbl">Tempo médio no site</div><div class="v num">${tempoFmt(S.engajMedioSeg)}</div><div class="lbl" style="margin-top:4px">por visitante, com a página aberta e em uso</div></div>
+    <div><div class="lbl">Agora no site</div><div class="v num">${nfmt(S.agora)}</div><div class="lbl" style="margin-top:4px">últimos 30 minutos</div></div>
+  </div>
+  <div class="st-g">${siteLista('De onde (cidade)', S.cidades, tot)}${siteLista('Como chegaram', S.canais, tot)}${siteLista('Aparelho', S.dispositivos, tot)}</div>
+  ${tot ? '' : '<p class="muted" style="font-size:12px;margin-top:10px">Ainda sem visitas registradas. O Google leva até 48 h para mostrar os primeiros números, e só conta quem aceita os cookies no site.</p>'}
+  </section>`;
+}
+function drawSiteSpark(){
+  const el = $('#ssp'), S = DADOS.site; if (!el || !S || !S.dias || S.dias.length < 2) return;
+  const v = S.dias.map(d => d.u), W = Math.max(120, el.clientWidth), H = 30, mx = Math.max(1, ...v);
+  const X = i => 2 + i / (v.length - 1) * (W - 6), Y = y => H - 3 - y / mx * (H - 8);
+  const linha = v.map((y, i) => (i ? 'L' : 'M') + X(i) + ' ' + Y(y)).join('');
+  el.innerHTML = `<svg class="ch" viewBox="0 0 ${W} ${H}" aria-label="Visitantes por dia"><defs><linearGradient id="sg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs><path d="${linha}L${X(v.length - 1)} ${H}L${X(0)} ${H}Z" fill="url(#sg)"/><path d="${linha}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/><circle cx="${X(v.length - 1)}" cy="${Y(v[v.length - 1])}" r="3" fill="var(--accent)"/></svg>`;
+}
 
 /* ============ financeiro (perfil com p.fin) ============ */
 function finMes(E){ const F = fin(E), m = E.realizadoAte + 1; return {F, m, ent: E.entradas[m] || 0, sai: E.saidas[m] || 0}; }
@@ -1444,7 +1492,7 @@ async function carregarDados(fresh){
     PUB.proj = r.proj || {interno: {nome: 'Interno / estúdio', cod: 'ALT', slot: 0}};
     PUB.perfis = r.perfis || {};
     SEC = r.estudio ? {perfis: r.perfis, estudio: r.estudio} : (ehSocio() || ehFin() ? {perfis: r.perfis, estudio: null} : null);
-    DADOS.ok = true; DADOS.erro = null; DADOS.quando = Date.now(); DADOS.notion = r.notion; DADOS.avisos = r.avisos || [];
+    DADOS.ok = true; DADOS.erro = null; DADOS.quando = Date.now(); DADOS.notion = r.notion; DADOS.avisos = r.avisos || []; DADOS.site = r.site || null;
   }catch(e){ DADOS.erro = e.message || String(e); }
   const foco = document.activeElement && document.activeElement.closest('textarea,input');
   if (!foco && $('#avm').hidden) render();
